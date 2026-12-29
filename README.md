@@ -1,0 +1,2 @@
+# miniregenapp
+Minimale Regenvorhersage
