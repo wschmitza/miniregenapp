@@ -292,7 +292,7 @@ function haptic(btn) {
   label.append(box); btn.append(label);
   if (navigator.vibrate) btn.addEventListener('click', () => navigator.vibrate(10));
 }
-haptic($('play')); haptic($('theme')); haptic($('alarm'));
+haptic($('play')); haptic($('theme')); haptic($('alarm')); haptic($('zoom'));
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);

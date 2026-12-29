@@ -3,6 +3,7 @@
 import { mercY, mercLat, radarImage } from './radar.js';
 
 const S_MIN = 42, S_MAX = 620, S_START = 196;
+const NEAR = 5, STEPS = [100, 200];                    // Zoomknopf: Umkreis in km, dazwischen der Startmaßstab
 const X_MIN = 3, X_MAX = 17, Y_MIN = mercY(55.8), Y_MAX = mercY(46.2);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -28,7 +29,7 @@ function shape(pts, closed, soft = true) {
 
 export function createMap(el, { onMoveEnd }) {
   const cv = Object.fromEntries(['base', 'rain', 'top'].map((k) => [k, el.querySelector('#' + k)]));
-  const homeBtn = el.querySelector('#home');
+  const homeBtn = el.querySelector('#home'), zoomBtn = el.querySelector('#zoom'), zoomText = zoomBtn.querySelector('b');
   let S = S_START, c = [10.2, mercY(51.2)], home = null, geo = null, img = null, W = 0, H = 0, colors = {}, raf = 0, dirty = 0;
   let labels = { S: 0, list: [] };
   const widths = new Map();
@@ -131,7 +132,7 @@ export function createMap(el, { onMoveEnd }) {
       if (labels.S !== S) layout(g, font);
       for (const t of labels.list) {
         const [x, y] = toPx(t.x, t.y);
-        if (x < 6 || x > W - 24 || y < 10 || y > H - 10 || (x < 235 && y < 74) || (y > H - 38 && x > W - 260)) continue;
+        if (x < 6 || x > W - 24 || y < 10 || y > H - 10 || (x < 235 && y < 74) || (y > H - 38 && x > W - 260) || (x < 128 && y > H - 74)) continue;
         text(t.n, x + 7, y, t.f);
         g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.lineWidth = 2; g.stroke(); g.fill();
       }
@@ -162,12 +163,21 @@ export function createMap(el, { onMoveEnd }) {
     c[0] = clamp(c[0], X_MIN, X_MAX);
     c[1] = clamp(c[1], Y_MIN, Y_MAX);
     if (home) { const [x, y] = toPx(home.x, home.y); homeBtn.hidden = Math.hypot(x - W / 2, y - H * 0.53) < 24; }
+    const r = radius(), km = r < 9.5 ? Math.round(r) : r < 97 ? Math.round(r / 5) * 5 : Math.round(r / 10) * 10;
+    if (W && zoomText.textContent !== `${km} km`) {
+      zoomText.textContent = `${km} km`;
+      zoomBtn.setAttribute('aria-label', `Umkreis ${km} Kilometer, ändern`);
+    }
     draw();
   }
+  /** Umkreis in km, der um die Kartenmitte ganz zu sehen ist, und umgekehrt der Maßstab dazu */
+  const reach = () => (Math.min(W / 2, H * 0.47) || 1) * 111 * Math.cos((mercLat((home || { y: c[1] }).y) * Math.PI) / 180);
+  const radius = (s = S) => reach() / s, scale = (r) => reach() / r;
+  const limit = (s) => clamp(s, Math.min(S_MIN, scale(STEPS.at(-1))), Math.max(S_MAX, scale(NEAR)));
   let endT;
   const settle = () => { clearTimeout(endT); endT = setTimeout(() => onMoveEnd?.(), 350); };
   function zoomAt(k, x = W / 2, y = H * 0.53) {
-    const s = clamp(S * k, S_MIN, S_MAX);
+    const s = limit(S * k);
     c = [c[0] + (x - W / 2) * (1 / S - 1 / s), c[1] + (y - H * 0.53) * (1 / S - 1 / s)];
     S = s;
     moved();
@@ -177,8 +187,8 @@ export function createMap(el, { onMoveEnd }) {
   // --- Gesten: ziehen (mit Nachlauf), zwei Finger, Doppeltipp, Mausrad, Tasten -------------------
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const pts = new Map();
-  let v = [0, 0], tLast = 0, glide = 0, tap = null, path = 0;
-  const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; };
+  let v = [0, 0], tLast = 0, glide = 0, goal = 0, tap = null, path = 0;
+  const stopGlide = () => { cancelAnimationFrame(glide); glide = goal = 0; };
   const pos = (e) => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   el.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
@@ -238,6 +248,26 @@ export function createMap(el, { onMoveEnd }) {
   });
   const goHome = () => { if (!home) return; stopGlide(); c = [home.x, home.y]; S = S_START; moved(); settle(); };
   homeBtn.addEventListener('click', () => { goHome(); el.focus({ preventScroll: true }); });
+
+  /** Zoomknopf: mit jedem Tipp die nächstgrößere Stufe, nach der größten die kleinste. Der eigene Ort bleibt die Mitte. */
+  function nextStep() {
+    const now = radius(goal || S), start = radius(S_START);
+    const next = [start, ...STEPS.filter((r) => Math.abs(Math.log(r / start)) > 0.3)].sort((a, b) => a - b).find((r) => r > now * 1.2) || NEAR;
+    stopGlide();
+    const s0 = S, s1 = scale(next), [x0, y0] = c, to = home ? [home.x, home.y] : c, t0 = performance.now();
+    goal = s1;
+    const step = (t) => {
+      const q = calm.matches ? 1 : clamp((t - t0) / 420, 0, 1), e = q < 1 ? 1 - (1 - q) ** 3 : 1;
+      S = q < 1 ? s0 * (s1 / s0) ** e : s1;
+      // Abstand zum Ziel in Pixeln gleichmäßig abbauen, sonst schießt die Karte beim Hineinzoomen am Ort vorbei
+      const k = ((1 - e) * s0) / S;
+      c = [to[0] + (x0 - to[0]) * k, to[1] + (y0 - to[1]) * k];
+      moved();
+      if (q < 1) glide = requestAnimationFrame(step); else { stopGlide(); settle(); }
+    };
+    glide = requestAnimationFrame(step);
+  }
+  zoomBtn.addEventListener('click', nextStep);
 
   const recolor = () => { for (const k of ['bg', 'ink', 'lo', 'hi', 'well', 'water']) colors[k] = css('--' + k); draw(); };
   document.addEventListener('themechange', recolor);
