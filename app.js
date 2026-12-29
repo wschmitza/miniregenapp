@@ -212,14 +212,15 @@ $('play').onclick = () => { if (!timer) return play(); stop(); follow = true; sh
 // Haptischer Tick. Das iPhone kennt navigator.vibrate nicht, tickt aber, wenn ein echter Fingertipp einen Schalter umlegt
 // (nicht bei einem Klick per Skript). Darum liegt über dem Knopf ein unsichtbares Label, das zu einem versteckten Schalter
 // gehört; der Tipp selbst läuft normal zum Knopf weiter. Gleiche Lösung wie in Regenzeit.
-{
+function haptic(btn) {
   const label = document.createElement('label'), box = document.createElement('input');
   label.className = 'haptic'; label.setAttribute('aria-hidden', 'true');
   box.type = 'checkbox'; box.setAttribute('switch', ''); box.tabIndex = -1;
   box.addEventListener('click', (e) => e.stopPropagation());   // sonst löste der Schalter den Knopf ein zweites Mal aus
-  label.append(box); $('play').append(label);
-  if (navigator.vibrate) $('play').addEventListener('click', () => navigator.vibrate(10));
+  label.append(box); btn.append(label);
+  if (navigator.vibrate) btn.addEventListener('click', () => navigator.vibrate(10));
 }
+haptic($('play')); haptic($('theme'));
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
@@ -232,10 +233,10 @@ function tintStatusBar() {
 document.addEventListener('themechange', tintStatusBar);
 
 // --- Darstellung: automatisch, hell, dunkel ------------------------------------------------------
-for (const r of document.getElementsByName('theme')) {
-  r.checked = r.value === store.get('theme', 'auto');
-  r.onchange = () => { window.themeChoice = r.value; store.set('theme', r.value); window.applyTheme(); };
-}
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const showTheme = () => $('theme').setAttribute('aria-checked', isDark());
+document.addEventListener('themechange', showTheme); showTheme();
+$('theme').onclick = () => { window.themeChoice = isDark() ? 'light' : 'dark'; store.set('theme', window.themeChoice); window.applyTheme(); };
 
 // --- Ort ---------------------------------------------------------------------------------------
 const spot = (l) => ({ lat: l.exact?.lat ?? l.lat, lon: l.exact?.lon ?? l.lon, name: l.name });
@@ -323,6 +324,37 @@ $('q').oninput = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') { $('q').blur(); } };
 $('clear').onclick = () => { store.set('recent', []); showRecent(); };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) { const b = $('sheet').getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) $('sheet').close(); } };
+// Blatt nach unten wegwischen wie in iOS: Steht der Inhalt ganz oben, zieht ein Wisch nach unten das ganze Blatt mit, sonst
+// scrollt er normal. Entschieden wird bei der ersten Bewegung, danach lässt iOS das Scrollen nicht mehr abfangen. Aus Regenzeit.
+{
+  const d = $('sheet');
+  let x0, y0, t0, dy, mode = 'scroll', closing = 0;   // mode: '' = offen, 'drag' = Blatt zieht, 'scroll' = Inhalt scrollt
+  d.addEventListener('touchstart', (e) => {
+    mode = closing || e.touches.length > 1 || e.target.closest('#theme') ? 'scroll' : '';
+    ({ clientX: x0, clientY: y0 } = e.touches[0]); t0 = e.timeStamp; dy = 0;
+  }, { passive: true });
+  d.addEventListener('touchmove', (e) => {
+    if (mode === 'scroll') return;
+    const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0;
+    if (!mode) {
+      if (!x && !y) return;
+      if (y <= 0 || y < Math.abs(x) || d.scrollTop > 0 || !e.cancelable) { mode = 'scroll'; return; }
+      mode = 'drag'; d.classList.add('drag');
+    }
+    e.preventDefault();
+    dy = Math.max(0, y); d.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const end = (e) => {
+    if (mode !== 'drag') return;
+    mode = 'scroll'; d.classList.remove('drag');
+    const flick = dy > 30 && dy / Math.max(1, e.timeStamp - t0) > 0.6;
+    if (e.type !== 'touchend' || (dy <= 120 && !flick)) { d.style.transform = ''; return; }   // federt zurück
+    d.classList.add('closing'); d.style.transform = '';
+    closing = setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
+  };
+  d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
+  d.addEventListener('close', () => { clearTimeout(closing); closing = 0; mode = 'scroll'; d.classList.remove('closing', 'drag'); d.style.transform = ''; });
+}
 $('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); scrollTo(0, 0); tintStatusBar(); };   // iOS lässt die Seite nach der Tastatur sonst verschoben stehen
 $('retry').onclick = () => { $('note').hidden = true; load(); };
 

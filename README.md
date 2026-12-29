@@ -5,7 +5,7 @@ Ableger der Regenzeit-App, gestaltet im Neumorphismus mit eigener, „gravierter
 
 - **Ort ändern:** auf den Ortsnamen tippen (Suche, eigener Standort, zuletzt gewählte Orte).
 - **Karte:** ziehen, zoomen, Doppeltipp; der Regler zeigt eine Stunde zurück bis etwa zwei Stunden voraus. Blau in der Schiene heißt: Regen am eigenen Ort.
-- **Hell/Dunkel:** folgt dem System, umstellbar unter „Darstellung“ in der Ortswahl.
+- **Hell/Dunkel:** Schalter unter „Darstellung“ in der Ortswahl; bis zur ersten Wahl gilt die Einstellung des Systems.
 
 ## Starten
 
