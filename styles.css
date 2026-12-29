@@ -59,6 +59,17 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 .wx { flex: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .loc .lit, .loc .dot { fill: currentColor; stroke: none; }
 .loc svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Unwetterwarnung: nur da, wenn eine gilt. Wird es neben dem Ortsnamen eng, bleibt nur das Dreieck (.eng, app.js) */
+.kopf { display: flex; align-items: center; padding-right: 20px; }
+.kopf .loc { flex: 1; min-width: 0; }
+.warn { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px 0 12px; border-radius: 22px; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.warn.eng { padding: 0 11px; } .warn.eng span { display: none; }
+.tri { flex: none; width: 22px; height: 22px; fill: var(--lvl); stroke: var(--lvl); stroke-width: 2.6; stroke-linejoin: round; }
+.tri path + path { fill: none; stroke: var(--mark, #fff); stroke-width: 2.3; stroke-linecap: round; }
+/* Farben nach den vier Warnstufen des DWD: Gelb, Orange, Rot, Violett */
+[data-level='1'] { --lvl: #f5c400; --mark: #1e2722; } [data-level='2'] { --lvl: #d65c00; } [data-level='3'] { --lvl: #d32f2f; } [data-level='4'] { --lvl: #8e24aa; }
+:root:not([data-theme=dark]) [data-level='1'] .tri path:first-child { stroke: #8a6500; stroke-width: 1.6; }
+[data-theme=dark] [data-level='2'] { --lvl: #e8730c; } [data-theme=dark] [data-level='3'] { --lvl: #e5423d; } [data-theme=dark] [data-level='4'] { --lvl: #b04fd0; }
 .say { padding: 1.6cqh 24px 2.6cqh; }
 .say p { margin: 0; }
 .kicker { font-size: 1.3rem; font-weight: 600; line-height: 1.2; }
@@ -131,7 +142,7 @@ input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; backgro
 .marks span:first-child { left: 0; transform: none; } .marks span:last-child { right: 0; transform: none; }
 .marks .now { white-space: nowrap; color: var(--ink); font-weight: 600; }
 
-/* --- Ortswahl --- */
+/* --- Blätter: Ortswahl und Warnung --- */
 .sheet { width: 100%; max-width: 560px; height: 92svh; max-height: none; margin: auto auto 0; border: 0; border-radius: 34px 34px 0 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
   padding: 24px 24px calc(env(safe-area-inset-bottom) + 24px); background: var(--bg); color: var(--ink); }
 .sheet::backdrop { background: rgba(20, 24, 32, .4); }
@@ -168,6 +179,13 @@ input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; backgro
 .theme svg { position: relative; width: 20px; height: 20px; margin: 7px; }
 .theme svg + svg { margin-left: 13px; }
 .theme[aria-checked=false] svg:nth-of-type(1), .theme[aria-checked=true] svg:nth-of-type(2) { color: var(--link); }
+.wh { display: flex; align-items: center; gap: 14px; margin: 4px 0 20px; }
+.wh .tri { width: 40px; height: 40px; }
+.wh h3 { margin: 0; font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; } .wh p { margin: 2px 0 0; color: var(--ink-2); }
+.wt { margin: 0 0 18px; padding: 18px 20px; border-radius: 26px; background: var(--well); line-height: 1.45; overflow-wrap: break-word;
+  box-shadow: inset 4px 4px 9px var(--lo), inset -4px -4px 8px var(--hi); }
+.wt h4 { margin: 0 0 6px; font-size: .9375rem; font-weight: 600; color: var(--ink-2); } .wt p { margin: 0; white-space: pre-line; }
+#warnList article + article { margin-top: 34px; }
 .legal { margin: 32px 4px 0; font-size: .8125rem; line-height: 1.5; color: var(--ink-2); }
 .legal a { color: inherit; }
 
@@ -175,7 +193,7 @@ input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; backgro
 @media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
   .app { display: grid; grid-template: auto 1fr auto / minmax(330px, 380px) 1fr; min-height: 0;
     padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px) env(safe-area-inset-left); }
-  .loc { grid-area: 1 / 1; } .say { grid-area: 2 / 1; overflow: auto; } .ctl { grid-area: 3 / 1; }
+  .kopf { grid-area: 1 / 1; } .say { grid-area: 2 / 1; overflow: auto; } .ctl { grid-area: 3 / 1; }
   .map { grid-area: 1 / 2 / 4 / 3; margin: 9px; min-height: 0; }
   .big { font-size: min(5.6rem, 24cqh); }
   .sheet::before { display: none; }
@@ -188,5 +206,5 @@ input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; backgro
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } .sheet, .sheet::backdrop, .theme i { transition: none; } }
 @media (prefers-contrast: more) {
   :root { --ink-2: var(--ink); }
-  .up, .map, .ctl, .slide, .time, .home, .groove, .field, .theme, .theme i { outline: 1px solid var(--ink); }
+  .up, .map, .ctl, .slide, .time, .home, .groove, .field, .theme, .theme i, .wt { outline: 1px solid var(--ink); }
 }

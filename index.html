@@ -33,7 +33,10 @@
 <body>
 <div class="tint" aria-hidden="true"></div>
 <main class="app">
-  <h1 class="loc"><button id="loc" aria-haspopup="dialog"><span id="name">Ort wählen</span><span class="wx" id="wx"></span></button></h1>
+  <div class="kopf">
+    <h1 class="loc"><button id="loc" aria-haspopup="dialog"><span id="name">Ort wählen</span><span class="wx" id="wx"></span></button></h1>
+    <button class="up warn" id="warn" aria-haspopup="dialog" hidden><svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.800 20h18.400Z"/><path d="M12 10v4.500M12 17.400v.010"/></svg><span id="warnName"></span></button>
+  </div>
   <section class="say" aria-label="Regenansage">
     <div aria-live="polite"><p class="kicker" id="kicker"></p><p class="big" id="big"></p></div>
     <p class="sub" id="sub"></p>
@@ -64,8 +67,15 @@
   <ul class="list" id="list"></ul>
   <div class="look"><span>Darstellung</span>
     <button class="theme" id="theme" role="switch" aria-label="Dunkle Darstellung" aria-checked="false"><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500Z"/></svg></button></div>
-  <p class="legal">Dein Standort wird auf etwa 1 km gerundet, bevor er für Radar, Wetter und Ortsnamen abgefragt wird. Deine Orte bleiben auf diesem Gerät.<br><br>
-  Radar und Wetter: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, Daten bearbeitet. Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Ortsnamen: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>, <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>. Karte: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende (ODbL)</a>, Natural Earth.</p>
+  <p class="legal">Dein Standort wird auf etwa 1 km gerundet, bevor er für Radar, Wetter, Warnungen und Ortsnamen abgefragt wird. Deine Orte bleiben auf diesem Gerät.<br><br>
+  Radar, Wetter und Warnungen: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, Daten bearbeitet. Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Ortsnamen: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>, <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>. Karte: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende (ODbL)</a>, Natural Earth.</p>
+</dialog>
+
+<dialog class="sheet" id="warnSheet" aria-labelledby="warnTitle">
+  <div class="tint" aria-hidden="true"></div>
+  <div class="bar"><h2 id="warnTitle" tabindex="-1">Warnung</h2><button class="up done" id="warnDone">Fertig</button></div>
+  <div id="warnList"></div>
+  <p class="legal">Amtliche Warnung des <a href="https://www.dwd.de/warnungen" target="_blank" rel="noopener">Deutschen Wetterdienstes</a> für <span id="warnArea"></span></p>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

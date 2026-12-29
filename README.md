@@ -5,6 +5,7 @@ Ableger der Regenzeit-App, gestaltet im Neumorphismus mit eigener, „gravierter
 
 - **Ort ändern:** auf den Ortsnamen tippen (Suche, eigener Standort, zuletzt gewählte Orte).
 - **Karte:** ziehen, zoomen, Doppeltipp; der Regler zeigt eine Stunde zurück bis etwa zwei Stunden voraus. Blau in der Schiene heißt: Regen am eigenen Ort.
+- **Unwetterwarnung:** Knopf oben rechts, nur solange eine amtliche Warnung gilt (ab Stufe 2 von 4, Glätte ab Stufe 1); Antippen zeigt die Einzelheiten. Nur für Orte in Deutschland.
 - **Hell/Dunkel:** Schalter unter „Darstellung“ in der Ortswahl; bis zur ersten Wahl gilt die Einstellung des Systems.
 
 ## Starten
@@ -29,6 +30,6 @@ Die Position wird auf 0,01° (etwa 1 km) gerundet, bevor sie an Bright Sky und B
 
 ## Quellen
 
-- Radar und Wetter: [Deutscher Wetterdienst](https://www.dwd.de/) über [Bright Sky](https://brightsky.dev/), Daten bearbeitet
+- Radar, Wetter und Warnungen: [Deutscher Wetterdienst](https://www.dwd.de/) über [Bright Sky](https://brightsky.dev/), Daten bearbeitet
 - Ortssuche: [Open-Meteo](https://open-meteo.com/), Ortsname zum Standort: [BigDataCloud](https://www.bigdatacloud.com/)
 - `karte.json`: Flüsse teils abgeleitet aus [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, ODbL 1.0, über `@geo-maps/earth-waterbodies-100m`); diese Flussdaten stehen ebenfalls unter der ODbL. Orte: [GeoNames](https://www.geonames.org/) (CC BY 4.0, über `all-the-cities`). Küsten, Grenzen, Seen und übrige Flüsse: Natural Earth (gemeinfrei)

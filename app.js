@@ -21,7 +21,7 @@ const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
 // loc: lat/lon auf 0,01° (≈ 1 km) gerundet – nur diese Werte gehen ins Netz.
 //      exact: genaue GPS-Position, bleibt auf dem Gerät und setzt nur den Punkt auf der Karte.
 let loc = store.get('loc', null);
-let radar = null, points = [], analysis = null, temp = null, icon = null, hours = [];
+let radar = null, points = [], analysis = null, temp = null, icon = null, hours = [], alerts = [];
 let mapRadar = null, frames = [], frame = 0, nowIdx = 0, follow = true, timer = 0;
 let ctrl = null, lastLoad = 0, failed = false;
 
@@ -45,16 +45,26 @@ async function loadHours({ lat, lon }, signal) {
   const j = await json(`https://api.brightsky.dev/weather?lat=${lat}&lon=${lon}&date=${iso(-1)}&last_date=${iso(4)}`, signal);
   if (!signal.aborted) hours = (j.weather || []).map((w) => ({ t: Date.parse(w.timestamp), cond: w.condition, temp: w.temperature }));
 }
+// Amtliche Warnungen des DWD, nur für Deutschland: Außerhalb antwortet der Dienst mit 404. Wartet nicht auf das Radar.
+async function loadAlerts({ lat, lon }, signal) {
+  const r = await fetch(`https://api.brightsky.dev/alerts?lat=${lat}&lon=${lon}`, { signal });
+  if (!r.ok && r.status !== 404) throw new Error(`${r.status} Warnungen`);   // letzten Stand behalten
+  const list = r.ok ? (await r.json()).alerts || [] : [];
+  if (signal.aborted) return;
+  alerts = list.filter((a) => a.status !== 'test' && a.response_type !== 'allclear')
+    .sort((a, b) => level(b) - level(a) || Date.parse(a.onset) - Date.parse(b.onset));
+  showAlerts();
+}
 async function load() {
   if (!loc) return;
   ctrl?.abort();
   const mine = (ctrl = new AbortController()), { signal } = mine, at = loc;
   if (!insideGrid(at.lat, at.lon)) {
-    points = []; analysis = null; radar = null; setMapRadar(null); header();
+    points = []; analysis = null; radar = null; alerts = []; setMapRadar(null); header();
     say('Hmm.', 'Zu weit weg.', 'Das Radar deckt Deutschland und die Nachbarregionen ab.', true);
     return;
   }
-  const extra = [loadWeather(at, signal), loadHours(at, signal)].map((p) => p.catch((e) => { if (!signal.aborted) console.warn(e); }));
+  const extra = [loadWeather(at, signal), loadHours(at, signal), loadAlerts(at, signal)].map((p) => p.catch((e) => { if (!signal.aborted) console.warn(e); }));
   try {
     const r = await fetchRadar(at.lat, at.lon, { signal });
     // Kopfzeile und Niederschlagsart sind Beiwerk: Die Ansage wartet höchstens kurz darauf.
@@ -121,7 +131,69 @@ function header() {
   const t = typeof temp === 'number' ? `${Math.round(temp)}°`.replace('-', '−') : '';
   $('wx').innerHTML = (wx?.svg || '') + t;
   $('loc').setAttribute('aria-label', loc ? [loc.name, wx?.label, typeof temp === 'number' && `${Math.round(temp)} Grad`, 'Ort ändern'].filter(Boolean).join(', ') : 'Ort wählen');
+  showAlerts();
 }
+
+// --- Unwetterwarnung -----------------------------------------------------------------------------
+// Knopf erst ab Stufe 2 (markant), bei Glätte schon ab Stufe 1. Regeln aus Regenzeit.
+const level = (a) => ({ minor: 1, moderate: 2, severe: 3, extreme: 4 })[a.severity] || 0;
+const isIce = (a) => /GLÄTTE|GLATT|EISREGEN|GEFRIEREND/i.test(`${a.event_de || ''} ${a.headline_de || ''}`);
+const SMALL = new Set(['mit', 'und', 'vor', 'in', 'von', 'bis', 'ab', 'über', 'unter', 'oder', 'sowie', 'der', 'die', 'das', 'dem', 'den', 'des', 'im', 'am']);
+/** „GEWITTER mit STARKREGEN“ → „Gewitter mit Starkregen“ */
+const eventName = (a) => (a.event_de || a.headline_de || 'Warnung').toLowerCase().split(' ')
+  .map((w, i) => (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+/** „heute 14 bis 21 Uhr“, „bis morgen 6 Uhr“ */
+function period(a) {
+  const day = (t) => new Date(t).setHours(0, 0, 0, 0);
+  const at = (t, ref) => {
+    const n = Math.round((day(t) - day(Date.now())) / 864e5), d = new Date(t);
+    const name = n === 0 ? 'heute' : n === 1 ? 'morgen' : d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+    return `${ref && day(ref) === day(t) ? '' : `${name} `}${d.getMinutes() ? fmtTime(t) : d.getHours()}`;
+  };
+  const from = Date.parse(a.onset), to = Date.parse(a.expires), later = from > Date.now();
+  if (!to) return later ? `ab ${at(from)} Uhr` : 'bis auf Weiteres';
+  return later ? `${at(from)} bis ${at(to, from)} Uhr` : `bis ${at(to)} Uhr`;
+}
+let shown = '';
+function showAlerts() {
+  alerts = alerts.filter((a) => !a.expires || Date.parse(a.expires) > Date.now());
+  const a = alerts.find((x) => level(x) >= 2 || (level(x) === 1 && isIce(x)));
+  const b = $('warn');
+  b.hidden = !a;
+  if (a) {
+    b.dataset.level = level(a);
+    put('warnName', eventName(a));
+    b.setAttribute('aria-label', `Warnung: ${eventName(a)}, Stufe ${level(a)} von 4, ${period(a)}`);
+    fitAlert();
+  }
+  if ($('warnSheet').open) { if (a) fillAlerts(); else $('warnSheet').close(); }
+}
+/** Der Ortsname hat Vorrang: Wird er neben der Warnung abgeschnitten, bleibt von ihr nur das Dreieck. */
+function fitAlert() {
+  $('warn').classList.remove('eng');
+  $('warn').classList.toggle('eng', $('name').scrollWidth > $('name').clientWidth);
+}
+new ResizeObserver(fitAlert).observe(document.querySelector('.kopf'));
+function fillAlerts() {
+  const key = JSON.stringify([loc?.name, alerts.map((a) => [a.alert_id, period(a)])]);
+  if (key === shown) return;                          // sonst verlöre VoiceOver beim Auffrischen seine Stelle
+  shown = key;
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
+  const box = (title, text) => (text ? [el('section', 'wt', el('h4', '', title), el('p', '', text.charAt(0).toUpperCase() + text.slice(1)))] : []);
+  $('warnTitle').textContent = alerts.length > 1 ? 'Warnungen' : 'Warnung';
+  $('warnArea').textContent = loc?.name === 'Mein Standort' ? 'deinen Standort' : loc?.name || '';
+  $('warnList').replaceChildren(...alerts.map((a) => {
+    const head = el('div', 'wh', $('warn').querySelector('svg').cloneNode(true),
+      el('div', '', el('h3', '', eventName(a)), el('p', '', `${period(a)} · Stufe\u00a0${level(a)}\u00a0von\u00a04`)));
+    head.dataset.level = level(a);
+    const text = (a.instruction_de || '').trim();
+    const [, risk, todo] = text.match(/^Gefahr durch:\s*(.*?)\s*Handlungsempfehlungen:\s*(.*)$/s) || [null, '', text];
+    return el('article', '', head, ...box('Was kommt', (a.description_de || '').trim()), ...box('Was passieren kann', risk), ...box('Was du tun solltest', todo));
+  }));
+}
+$('warn').onclick = () => { fillAlerts(); $('warnSheet').showModal(); $('warnSheet').scrollTop = 0; $('warnTitle').focus(); };
+$('warnDone').onclick = () => $('warnSheet').close();
+$('warnSheet').onclose = () => tintStatusBar();
 
 // --- Karte und Zeitregler ------------------------------------------------------------------------
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180));
@@ -243,7 +315,7 @@ const spot = (l) => ({ lat: l.exact?.lat ?? l.lat, lon: l.exact?.lon ?? l.lon, n
 function setLoc(l) {
   loc = l;
   store.set('loc', l);
-  radar = null; points = []; temp = icon = null; hours = []; failed = false; lastLoad = 0; follow = true;
+  radar = null; points = []; temp = icon = null; hours = []; alerts = []; failed = false; lastLoad = 0; follow = true;
   mapCtrl?.abort();
   stop();
   map.setHome(spot(l));
@@ -323,11 +395,10 @@ $('gps').onclick = () => locate(true);
 $('q').oninput = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') { $('q').blur(); } };
 $('clear').onclick = () => { store.set('recent', []); showRecent(); };
-$('sheet').onclick = (e) => { if (e.target === $('sheet')) { const b = $('sheet').getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) $('sheet').close(); } };
 // Blatt nach unten wegwischen wie in iOS: Steht der Inhalt ganz oben, zieht ein Wisch nach unten das ganze Blatt mit, sonst
 // scrollt er normal. Entschieden wird bei der ersten Bewegung, danach lässt iOS das Scrollen nicht mehr abfangen. Aus Regenzeit.
-{
-  const d = $('sheet');
+function sheetGestures(d) {
+  d.onclick = (e) => { if (e.target === d) { const b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) d.close(); } };
   let x0, y0, t0, dy, mode = 'scroll', closing = 0;   // mode: '' = offen, 'drag' = Blatt zieht, 'scroll' = Inhalt scrollt
   d.addEventListener('touchstart', (e) => {
     mode = closing || e.touches.length > 1 || e.target.closest('#theme') ? 'scroll' : '';
@@ -355,6 +426,7 @@ $('sheet').onclick = (e) => { if (e.target === $('sheet')) { const b = $('sheet'
   d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
   d.addEventListener('close', () => { clearTimeout(closing); closing = 0; mode = 'scroll'; d.classList.remove('closing', 'drag'); d.style.transform = ''; });
 }
+sheetGestures($('sheet')); sheetGestures($('warnSheet'));
 $('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); scrollTo(0, 0); tintStatusBar(); };   // iOS lässt die Seite nach der Tastatur sonst verschoben stehen
 $('retry').onclick = () => { $('note').hidden = true; load(); };
 
