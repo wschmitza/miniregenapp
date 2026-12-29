@@ -292,7 +292,7 @@ function haptic(btn) {
   label.append(box); btn.append(label);
   if (navigator.vibrate) btn.addEventListener('click', () => navigator.vibrate(10));
 }
-haptic($('play')); haptic($('theme'));
+haptic($('play')); haptic($('theme')); haptic($('alarm'));
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
@@ -310,6 +310,88 @@ const showTheme = () => $('theme').setAttribute('aria-checked', isDark());
 document.addEventListener('themechange', showTheme); showTheme();
 $('theme').onclick = () => { window.themeChoice = isDark() ? 'light' : 'dark'; store.set('theme', window.themeChoice); window.applyTheme(); };
 
+// --- Regen-Alarm (Standard: aus) -----------------------------------------------------------------
+// Regeln wie in Regenzeit, über denselben Push-Server (wschmitza/regen-app, push-worker/): Er prüft alle 5 Minuten das
+// Radar am Alarm-Ort und meldet sich 15 Minuten vor Regen ab 0,1 mm/h, einmal je Regen, auch bei geschlossener App.
+const PUSH_URL = 'https://rain-radar-push.wschmitza.workers.dev';
+const LEAD_MIN = 15;
+const canPush = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;   // iPhone: nur vom Home-Bildschirm
+const alarmOn = () => canPush && store.get('alarm', false) && Notification.permission === 'granted';
+/** Der Alarm hängt am letzten GPS-Standort, nicht am gerade angesehenen Ort. Nur ohne GPS gilt der gewählte Ort. */
+const alarmLoc = () => store.get('gpsLoc', null) || (loc && { lat: loc.lat, lon: loc.lon, name: loc.name });
+function saveGps({ lat, lon, name }) { store.set('gpsLoc', { lat, lon, name }); syncAlarm(); }
+function showAlarm() {
+  $('alarm').setAttribute('aria-checked', alarmOn());
+  const at = alarmLoc(), gps = store.get('gpsLoc', null);
+  put('alarmNote', `Mitteilung etwa ${LEAD_MIN} Minuten vor dem Regen, auch bei geschlossener App.${!at ? '' : !gps ? ` Gilt für ${at.name}.` : at.name === 'Mein Standort' ? ' Gilt für deinen Standort.' : ` Gilt für deinen Standort (${at.name}).`}`);
+}
+async function push(path, body) {
+  const r = await fetch(PUSH_URL + path, { signal: AbortSignal.timeout(15e3),
+    ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+  if (!r.ok) throw new Error(`Push-Server ${r.status}`);
+  return r.json();
+}
+let pushJob = Promise.resolve();                    // An-, Ab- und Ummelden streng nacheinander
+const queue = (job) => (pushJob = pushJob.catch(() => {}).then(job));
+/** Gerät mit dem Alarm-Ort anmelden oder den Ort nachführen */
+const register = (test) => queue(async () => {
+  const at = alarmLoc();
+  if (!alarmOn() || !at) return;
+  const reg = await navigator.serviceWorker.ready;
+  let s = await reg.pushManager.getSubscription();
+  if (!s) {
+    const key = atob((await push('/vapid')).publicKey.replace(/-/g, '+').replace(/_/g, '/'));
+    s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(key, (c) => c.charCodeAt(0)) });
+  }
+  const sig = [s.endpoint, at.lat, at.lon, at.name].join('|');
+  if (!test && store.get('pushSig', '') === sig) return;
+  await push('/subscribe', { subscription: s.toJSON(), ...at, lead: LEAD_MIN });
+  store.set('pushSig', sig);
+  if (test) await push('/test', { endpoint: s.endpoint });
+});
+const unregister = () => queue(async () => {
+  store.set('pushSig', '');
+  const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (!s) return;
+  await push('/unsubscribe', { endpoint: s.endpoint }).catch((e) => console.warn(e));   // sonst räumt der Server beim nächsten Versuch auf
+  await s.unsubscribe();
+});
+function syncAlarm() { showAlarm(); if (alarmOn()) register().catch((e) => console.warn(e)); }
+$('alarm').onclick = async () => {
+  const b = $('alarm'), msg = (t) => put('alarmMsg', t);
+  if (b.ariaBusy === 'true') return;
+  if (!canPush) return msg('Auf dem iPhone geht das nur, wenn Miniregen auf dem Home-Bildschirm liegt.');
+  if (!alarmOn() && !alarmLoc()) return msg('Wähle zuerst einen Ort.');
+  b.ariaBusy = 'true';
+  try {
+    if (alarmOn()) {
+      store.set('alarm', false); showAlarm(); msg('Regen-Alarm ist aus.');
+      await unregister().catch((e) => console.warn(e));
+    } else if (await Notification.requestPermission() !== 'granted') {
+      msg('Mitteilungen sind blockiert. Erlaube sie für Miniregen in den iPhone-Einstellungen.');
+    } else {
+      store.set('alarm', true); showAlarm(); msg('Wird eingeschaltet …');
+      try { await register(true); msg('Regen-Alarm ist an. Eine Testnachricht ist unterwegs.'); refreshGps(); }
+      catch (e) {
+        console.error(e);
+        store.set('alarm', false); showAlarm(); msg('Der Push-Dienst ist gerade nicht erreichbar. Versuch es später noch einmal.');
+        await unregister().catch((x) => console.warn(x));   // nichts halb Angemeldetes zurücklassen
+      }
+    }
+  } finally { b.ariaBusy = 'false'; }
+};
+/** Wird gerade ein anderer Ort angesehen, den Alarm trotzdem am eigenen Standort halten. Fragt nie nach einer Freigabe. */
+async function refreshGps() {
+  if (!alarmOn() || loc?.gps || !navigator.geolocation) return;
+  try { if ((await navigator.permissions.query({ name: 'geolocation' })).state !== 'granted') return; } catch { return; }
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    const next = { lat: round2(coords.latitude), lon: round2(coords.longitude) }, old = store.get('gpsLoc', null);
+    if (old && km(old, next) < 0.6) return;
+    next.name = (await placeName(next).catch(() => '')) || 'Mein Standort';
+    saveGps(next);
+  }, () => {}, { enableHighAccuracy: false, maximumAge: 10 * MIN, timeout: 12e3 });
+}
+
 // --- Ort ---------------------------------------------------------------------------------------
 const spot = (l) => ({ lat: l.exact?.lat ?? l.lat, lon: l.exact?.lon ?? l.lon, name: l.name });
 function setLoc(l) {
@@ -322,6 +404,11 @@ function setLoc(l) {
   setMapRadar(null);
   render();
   load();
+  if (l.gps) saveGps(l); else syncAlarm();
+}
+async function placeName({ lat, lon }) {
+  const j = await json(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=de`);
+  return j.city || j.locality || j.principalSubdivision;
 }
 function locate(asked) {
   const fail = (text) => { if (asked) { $('msg').textContent = text; if (!$('sheet').open) openSheet(text); } };
@@ -337,9 +424,8 @@ function locate(asked) {
     if (same) { loc = next; store.set('loc', loc); map.setHome(spot(loc), false); } else setLoc(next);
     if (asked) $('sheet').close();
     try {
-      const j = await json(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${next.lat}&longitude=${next.lon}&localityLanguage=de`);
-      const name = j.city || j.locality || j.principalSubdivision;
-      if (name && loc === next) { loc.name = name; store.set('loc', loc); map.setHome(spot(loc), false); header(); }
+      const name = await placeName(next);
+      if (name && loc === next) { loc.name = name; store.set('loc', loc); map.setHome(spot(loc), false); header(); saveGps(loc); }
     } catch (e) { console.warn(e); }
   }, (e) => fail(e.code === 1 ? 'Der Standort ist nicht freigegeben. Erlaube ihn in den Einstellungen oder such dir einen Ort aus.' : 'Der Standort lässt sich gerade nicht bestimmen.'),
   { enableHighAccuracy: false, maximumAge: 5 * MIN, timeout: 12e3 });
@@ -365,6 +451,8 @@ function showRecent() { const r = recent(); $('listhead').hidden = !r.length; ro
 function openSheet(text = '') {
   $('q').value = '';
   $('msg').textContent = typeof text === 'string' ? text : '';
+  put('alarmMsg', '');
+  showAlarm();
   showRecent();
   $('sheet').showModal();
   $('sheet').scrollTop = 0;
@@ -401,7 +489,7 @@ function sheetGestures(d) {
   d.onclick = (e) => { if (e.target === d) { const b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) d.close(); } };
   let x0, y0, t0, dy, mode = 'scroll', closing = 0;   // mode: '' = offen, 'drag' = Blatt zieht, 'scroll' = Inhalt scrollt
   d.addEventListener('touchstart', (e) => {
-    mode = closing || e.touches.length > 1 || e.target.closest('#theme') ? 'scroll' : '';
+    mode = closing || e.touches.length > 1 || e.target.closest('.theme') ? 'scroll' : '';
     ({ clientX: x0, clientY: y0 } = e.touches[0]); t0 = e.timeStamp; dy = 0;
   }, { passive: true });
   d.addEventListener('touchmove', (e) => {
@@ -435,7 +523,8 @@ if (loc) {
   map.setHome(spot(loc));
   render();
   load();
-  if (loc.gps) locate(false);
+  if (loc.gps) { if (!store.get('gpsLoc', null)) saveGps(loc); locate(false); } else refreshGps();
+  syncAlarm();
 } else {
   say('Wann regnet es?', 'Wo bist du?', 'Wähle deinen Ort, dann geht es los.', true);
   openSheet();
@@ -450,7 +539,7 @@ document.addEventListener('visibilitychange', () => {
   if (!loc) return;
   if (points.length) { render(); tick(); }
   if (Date.now() - lastLoad > 2 * MIN) load();
-  if (loc.gps) locate(false);
+  if (loc.gps) locate(false); else refreshGps();
 });
 addEventListener('online', load);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn(e));

@@ -6,6 +6,7 @@ Ableger der Regenzeit-App, gestaltet im Neumorphismus mit eigener, „gravierter
 - **Ort ändern:** auf den Ortsnamen tippen (Suche, eigener Standort, zuletzt gewählte Orte).
 - **Karte:** ziehen, zoomen, Doppeltipp; der Regler zeigt eine Stunde zurück bis etwa zwei Stunden voraus. Blau in der Schiene heißt: Regen am eigenen Ort.
 - **Unwetterwarnung:** Knopf oben rechts, nur solange eine amtliche Warnung gilt (ab Stufe 2 von 4, Glätte ab Stufe 1); Antippen zeigt die Einzelheiten. Nur für Orte in Deutschland.
+- **Regen-Alarm:** Schalter in der Ortswahl, ab Werk aus. Mitteilung 15 Minuten vor Regen ab 0,1 mm/h, auch bei geschlossener App, für den letzten GPS-Standort (ohne GPS: den gewählten Ort). Auf dem iPhone nur vom Home-Bildschirm. Läuft über den Push-Server der Regenzeit-App (`wschmitza/regen-app`, `push-worker/`); er lässt nur `wschmitza.github.io` zu.
 - **Hell/Dunkel:** Schalter unter „Darstellung“ in der Ortswahl; bis zur ersten Wahl gilt die Einstellung des Systems.
 
 ## Starten
@@ -26,7 +27,7 @@ Bei Änderungen an der App `CACHE` in `sw.js` hochzählen.
 
 ## Datenschutz
 
-Die Position wird auf 0,01° (etwa 1 km) gerundet, bevor sie an Bright Sky und BigDataCloud geht. Suchbegriffe gehen an Open-Meteo. Orte werden nur im Browser gespeichert.
+Die Position wird auf 0,01° (etwa 1 km) gerundet, bevor sie an Bright Sky und BigDataCloud geht. Suchbegriffe gehen an Open-Meteo. Orte werden nur im Browser gespeichert. Ausnahme: Bei eingeschaltetem Regen-Alarm speichert der Push-Server (Cloudflare Worker) den gerundeten Ort mit Namen und die Push-Adresse, bis der Alarm ausgeschaltet wird.
 
 ## Quellen
 

@@ -1,5 +1,5 @@
 // Minimaler Service Worker: App-Hülle offline verfügbar, Daten immer frisch.
-const CACHE = 'miniregen-v11';  // bei jeder Änderung erhöhen
+const CACHE = 'miniregen-v12';  // bei jeder Änderung erhöhen
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'karte.js', 'radar.js', 'wetter-symbol.js', 'karte.json', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -29,4 +29,20 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
+});
+
+// Regen-Alarm: Nachricht vom Push-Server (Cloudflare Worker der Regenzeit-App) anzeigen
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data?.json() || {}; } catch { d = { body: e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Miniregen', {
+    body: d.body || '', tag: d.tag || 'rain', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const c = list.find((x) => x.url.startsWith(self.registration.scope));   // unter derselben Adresse läuft auch Regenzeit
+    return c ? c.focus() : self.clients.openWindow('./');
+  }));
 });

@@ -186,6 +186,10 @@ input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; backgro
   box-shadow: inset 4px 4px 9px var(--lo), inset -4px -4px 8px var(--hi); }
 .wt h4 { margin: 0 0 6px; font-size: .9375rem; font-weight: 600; color: var(--ink-2); } .wt p { margin: 0; white-space: pre-line; }
 #warnList article + article { margin-top: 34px; }
+.switch[aria-checked=true] { background: var(--rain); box-shadow: inset 3px 3px 7px rgba(0, 20, 60, .35); }
+.switch[aria-busy=true] { opacity: .6; }
+.hint { margin: 8px 4px 0; font-size: .8125rem; line-height: 1.45; color: var(--ink-2); } .hint:empty { display: none; }
+#alarmMsg { color: var(--ink); font-weight: 600; }
 .legal { margin: 32px 4px 0; font-size: .8125rem; line-height: 1.5; color: var(--ink-2); }
 .legal a { color: inherit; }
 
