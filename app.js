@@ -212,6 +212,22 @@ $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === 
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
 
+// iOS liest die Farbe hinter Uhr und Akku von der Seite ab, bemerkt einen Wechsel von Hell/Dunkel aber oft
+// nicht. Ein neuer, fest stehender Streifen am oberen Rand (für zwei Bilder) lässt es neu hinsehen.
+// Als Popover liegt er auch über der geöffneten Ortswahl.
+function tintStatusBar() {
+  const strip = document.createElement('div');
+  strip.className = 'tint';
+  strip.setAttribute('aria-hidden', 'true');
+  strip.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+  if (strip.showPopover) strip.popover = 'manual';
+  document.body.append(strip);
+  strip.showPopover?.();
+  requestAnimationFrame(() => requestAnimationFrame(() => strip.remove()));
+}
+document.addEventListener('themechange', tintStatusBar);
+tintStatusBar();
+
 // --- Darstellung: automatisch, hell, dunkel ------------------------------------------------------
 for (const r of document.getElementsByName('theme')) {
   r.checked = r.value === store.get('theme', 'auto');
@@ -304,7 +320,7 @@ $('q').oninput = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') { $('q').blur(); } };
 $('clear').onclick = () => { store.set('recent', []); showRecent(); };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) { const b = $('sheet').getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) $('sheet').close(); } };
-$('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); scrollTo(0, 0); };   // iOS lässt die Seite nach der Tastatur sonst verschoben stehen
+$('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); scrollTo(0, 0); tintStatusBar(); };   // iOS lässt die Seite nach der Tastatur sonst verschoben stehen
 $('retry').onclick = () => { $('note').hidden = true; load(); };
 
 // --- Start und Auffrischen -----------------------------------------------------------------------
