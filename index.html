@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="tint" aria-hidden="true"></div>
 <main class="app">
   <h1 class="loc"><button id="loc" aria-haspopup="dialog"><span id="name">Ort wählen</span><span class="wx" id="wx"></span></button></h1>
   <section class="say" aria-label="Regenansage">
@@ -53,6 +54,7 @@
 </main>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="tint" aria-hidden="true"></div>
   <div class="bar"><h2 id="sheetTitle" tabindex="-1">Ort</h2><button class="up done" id="done">Fertig</button></div>
   <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
     <input id="q" type="search" placeholder="Stadt oder Dorf suchen" aria-label="Ort suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>

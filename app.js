@@ -212,21 +212,12 @@ $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === 
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
 
-// iOS liest die Farbe hinter Uhr und Akku von der Seite ab, bemerkt einen Wechsel von Hell/Dunkel aber oft
-// nicht. Ein neuer, fest stehender Streifen am oberen Rand (für zwei Bilder) lässt es neu hinsehen.
-// Als Popover liegt er auch über der geöffneten Ortswahl.
+// iOS färbt die Leiste mit Uhr und Akku nach dem .tint-Streifen am oberen Rand (Regeln: styles.css), liest ihn
+// aber nur neu, wenn ein fest stehendes Element dazukommt oder verschwindet. Darum hier austauschen.
 function tintStatusBar() {
-  const strip = document.createElement('div');
-  strip.className = 'tint';
-  strip.setAttribute('aria-hidden', 'true');
-  strip.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
-  if (strip.showPopover) strip.popover = 'manual';
-  document.body.append(strip);
-  strip.showPopover?.();
-  requestAnimationFrame(() => requestAnimationFrame(() => strip.remove()));
+  for (const strip of document.querySelectorAll('.tint')) strip.replaceWith(strip.cloneNode());
 }
 document.addEventListener('themechange', tintStatusBar);
-tintStatusBar();
 
 // --- Darstellung: automatisch, hell, dunkel ------------------------------------------------------
 for (const r of document.getElementsByName('theme')) {
