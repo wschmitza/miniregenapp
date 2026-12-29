@@ -28,8 +28,11 @@
   --link: #4aa3ff;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Die Oberfläche steht fest: kein Scrollen, kein Gummiband in iOS. Beweglich sind nur Karte, Regler und Ortswahl. */
+html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
 body {
-  margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none;
+  margin: 0; background: var(--bg); color: var(--ink);
   font: 1.0625rem/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -41,7 +44,7 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 /* --- App-Bildschirm --- */
 .app {
   position: relative; display: flex; flex-direction: column; container-type: size;
-  height: 100vh; height: 100svh; min-height: 540px;
+  height: 100%; overflow: hidden; touch-action: none;
   padding: calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 12px);
   background: var(--bg); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
@@ -70,7 +73,7 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 
 /* Karte: in die Fläche eingelassen */
 .map {
-  position: relative; flex: 1; min-height: 180px; margin: 0 16px; border-radius: 34px; overflow: hidden;
+  position: relative; flex: 1; min-height: 120px; margin: 0 16px; border-radius: 34px; overflow: hidden;
   background: var(--well); touch-action: none; cursor: grab; isolation: isolate;
 }
 .map:active { cursor: grabbing; }
@@ -119,7 +122,7 @@ input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; backgro
 .marks .now { white-space: nowrap; color: var(--ink); font-weight: 600; }
 
 /* --- Ortswahl --- */
-.sheet { width: 100%; max-width: 560px; height: 92svh; max-height: none; margin: auto auto 0; border: 0; border-radius: 34px 34px 0 0; overflow-y: auto; overscroll-behavior: contain;
+.sheet { width: 100%; max-width: 560px; height: 92svh; max-height: none; margin: auto auto 0; border: 0; border-radius: 34px 34px 0 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
   padding: 18px 24px calc(env(safe-area-inset-bottom) + 24px); background: var(--bg); color: var(--ink); }
 .sheet::backdrop { background: rgba(20, 24, 32, .4); }
 .sheet[open] { animation: rise .32s cubic-bezier(.2, .8, .2, 1); }

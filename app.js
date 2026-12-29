@@ -304,7 +304,7 @@ $('q').oninput = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') { $('q').blur(); } };
 $('clear').onclick = () => { store.set('recent', []); showRecent(); };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) { const b = $('sheet').getBoundingClientRect(); if (e.clientY < b.top || e.clientX < b.left || e.clientX > b.right || e.clientY > b.bottom) $('sheet').close(); } };
-$('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); };
+$('sheet').onclose = () => { clearTimeout(qTimer); qCtrl?.abort(); scrollTo(0, 0); };   // iOS lässt die Seite nach der Tastatur sonst verschoben stehen
 $('retry').onclick = () => { $('note').hidden = true; load(); };
 
 // --- Start und Auffrischen -----------------------------------------------------------------------
