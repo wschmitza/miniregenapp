@@ -1,28 +1,28 @@
 /* Neumorphismus: EINE Fläche, Tiefe nur aus zwei Schatten (Licht von oben links).
    Erhaben = bedienbar, eingelassen = Inhalt. Blau steht für Regen,
-   das dunklere --link nur für den antippbaren Ortsnamen. */
+   das dunklere --link nur für den antippbaren Ortsnamen. Flächen und Schatten wie in der Zeitgeld-App. */
 :root {
   color-scheme: light;
-  --bg: #e4e8ee;
-  --ink: #252b35;
-  --ink-2: #525b69;
-  --lo: rgba(151, 164, 184, .62);
+  --bg: #dfe5e0;
+  --ink: #1e2722;
+  --ink-2: #4f5b53;
+  --lo: rgba(150, 165, 154, .75);
   --hi: rgba(255, 255, 255, .95);
   --edge: rgba(255, 255, 255, .5);
-  --well: #dce1e9;
-  --water: #c3cedc;
+  --well: #d3dad5;
+  --water: #b4c6cb;
   --rain: #1a78e0;
-  --link: #0f62c0;
+  --link: #0b5cb8;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --bg: #262a32;
-  --ink: #e6eaf1;
-  --ink-2: #a7b0bf;
-  --lo: rgba(10, 12, 16, .68);
-  --hi: rgba(74, 82, 97, .5);
+  --bg: #22252d;
+  --ink: #dde1e8;
+  --ink-2: #a0a8b5;
+  --lo: rgba(6, 7, 10, .85);
+  --hi: rgba(255, 255, 255, .06);
   --edge: rgba(255, 255, 255, .05);
-  --well: #20242b;
+  --well: #1c1f26;
   --water: #394453;
   --rain: #4aa3ff;
   --link: #4aa3ff;
@@ -38,7 +38,7 @@ body {
 }
 button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor: pointer; }
 :focus-visible { outline: 3px solid var(--rain); outline-offset: 3px; }
-.up { box-shadow: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi), inset 0 0 0 .5px var(--edge); }
+.up { box-shadow: 5px 5px 11px var(--lo), -5px -5px 11px var(--hi); }
 .up:active, .up[aria-pressed=true] { box-shadow: inset 4px 4px 8px var(--lo), inset -4px -4px 8px var(--hi); }
 
 /* --- App-Bildschirm --- */
@@ -74,17 +74,19 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 .note button { margin-left: -8px !important; }
 .note button, .listhead button { min-height: 44px; margin: -12px 0; padding: 0 8px; background: none; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Karte: in die Fläche eingelassen */
+/* Karte: eingelassen in einen erhabenen Rahmen (9px, gezeichnet als Schatten) */
 .map {
-  position: relative; flex: 1; min-height: 120px; margin: 0 16px; border-radius: 34px; overflow: hidden;
+  position: relative; flex: 1; min-height: 120px; margin: 9px 25px; border-radius: 32px; overflow: hidden;
+  box-shadow: 0 0 0 9px var(--bg), 10px 10px 22px 9px var(--lo), -10px -10px 22px 9px var(--hi);
   background: var(--well); touch-action: none; cursor: grab; isolation: isolate;
 }
+.map:focus-visible { outline-offset: 12px; }
 .map:active { cursor: grabbing; }
 .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #rain { filter: drop-shadow(1px 2px 2px rgba(20, 45, 90, .28)); }
 .map::after {  /* Innenschatten über dem Kartenbild */
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 7px 7px 14px var(--lo), inset -6px -6px 12px var(--hi);
+  box-shadow: inset 6px 6px 12px var(--lo), inset -6px -6px 12px var(--hi);
 }
 .time {
   position: absolute; z-index: 2; left: 16px; top: 16px; display: flex; align-items: baseline; gap: 7px;
@@ -101,25 +103,26 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 .credit { position: absolute; z-index: 2; right: 18px; bottom: 12px; font-size: .6875rem; color: var(--ink-2);
   text-shadow: 0 0 3px var(--well), 0 0 3px var(--well), 0 0 5px var(--well); pointer-events: none; }
 
-/* Zeitregler */
-.ctl { display: flex; align-items: flex-start; gap: 20px; padding: 20px 24px 0 16px; }
-.play { flex: none; width: 56px; height: 56px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+/* Zeitleiste wie die Projektleiste in Zeitgeld: erhabener Balken, darin links die Mulde, rechts der runde Knopf */
+.ctl { display: flex; align-items: center; gap: 12px; margin: 22px 16px 10px; padding: 10px; border-radius: 99px; background: var(--bg);
+  box-shadow: 10px 10px 22px var(--lo), -10px -10px 22px var(--hi); }
+.play { flex: none; width: 66px; height: 66px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
 .play svg, .home svg { width: 24px; height: 24px; }
 .play:disabled svg, input:disabled { opacity: .4; }
 .play .pa, .on .pl { display: none; } .on .pa { display: block; }
-.slide { position: relative; flex: 1; min-width: 0; padding-top: 6px; }
-.groove {
-  position: absolute; left: 0; right: 0; top: 20px; height: 16px; border-radius: 8px; overflow: hidden; background: var(--well);
-}
+.slide { flex: 1; min-width: 0; height: 66px; padding: 0 26px; border-radius: 99px; background: var(--well);
+  box-shadow: inset 6px 6px 12px var(--lo), inset -6px -6px 12px var(--hi); }
+.track { position: relative; }
+.groove { position: absolute; left: 0; right: 0; top: 20px; height: 12px; border-radius: 6px; overflow: hidden; background: var(--well); }
 .groove canvas { width: 100%; height: 100%; display: block; }
 .groove::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 2px 2px 5px var(--lo), inset -2px -2px 4px var(--hi); }
-input[type=range] { position: relative; display: block; width: calc(100% + 32px); margin: 0 -16px; height: 44px; background: none; appearance: none; -webkit-appearance: none; border-radius: 22px; }
-input::-webkit-slider-runnable-track { height: 44px; background: none; }
-input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: 6px; border-radius: 50%; background: var(--bg); border: 0;
-  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 .5px var(--edge), inset 0 0 0 11px var(--bg), inset 0 0 0 20px var(--ink-2); }
-input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--bg); border: 0;
-  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 11px var(--bg), inset 0 0 0 20px var(--ink-2); }
-.marks { position: relative; height: 1.3em; font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+input[type=range] { position: relative; display: block; width: calc(100% + 28px); margin: 0 -14px; height: 52px; background: none; appearance: none; -webkit-appearance: none; border-radius: 22px; }
+input::-webkit-slider-runnable-track { height: 52px; background: none; }
+input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 12px; border-radius: 50%; background: var(--bg); border: 0;
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 .5px var(--edge), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--ink-2); }
+input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 0;
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--ink-2); }
+.marks { position: absolute; left: 0; right: 0; top: 41px; height: 1.3em; pointer-events: none; line-height: 1.3; font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .marks span { position: absolute; transform: translateX(-50%); }
 .marks span:first-child { left: 0; transform: none; } .marks span:last-child { right: 0; transform: none; }
 .marks .now { white-space: nowrap; color: var(--ink); font-weight: 600; }
@@ -162,15 +165,19 @@ input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; backgro
 
 /* Breite Bildschirme und Querformat: Ansage links, Karte rechts */
 @media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
-  .app { display: grid; grid-template: auto 1fr auto / minmax(300px, 380px) 1fr; min-height: 0;
+  .app { display: grid; grid-template: auto 1fr auto / minmax(330px, 380px) 1fr; min-height: 0;
     padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px) env(safe-area-inset-left); }
   .loc { grid-area: 1 / 1; } .say { grid-area: 2 / 1; overflow: auto; } .ctl { grid-area: 3 / 1; }
-  .map { grid-area: 1 / 2 / 4 / 3; margin: 0; min-height: 0; }
+  .map { grid-area: 1 / 2 / 4 / 3; margin: 9px; min-height: 0; }
   .big { font-size: min(5.6rem, 24cqh); }
   .sheet { margin: auto; height: min(760px, 92svh); border-radius: 34px; }
+}
+@media (max-width: 350px) {
+  .ctl { margin-inline: 10px; padding: 8px; gap: 9px; } .play { width: 56px; height: 56px; }
+  .slide { padding: 0 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
 @media (prefers-contrast: more) {
   :root { --ink-2: var(--ink); }
-  .up, .map, .time, .home, .groove, .field, .seg, .seg input:checked + span { outline: 1px solid var(--ink); }
+  .up, .map, .ctl, .slide, .time, .home, .groove, .field, .seg, .seg input:checked + span { outline: 1px solid var(--ink); }
 }
