@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miniregen</title>
+<meta name="description" content="Wann regnet es bei mir? Ein Bildschirm, eine Uhrzeit, eine Radarkarte.">
+<meta name="theme-color" content="#e4e8ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262a32" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Miniregen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <h1 class="loc"><button id="loc" aria-haspopup="dialog"><span id="name">Ort wählen</span><span class="wx" id="wx"></span></button></h1>
+  <section class="say" aria-label="Regenansage">
+    <div aria-live="polite"><p class="kicker" id="kicker"></p><p class="big" id="big"></p></div>
+    <p class="sub" id="sub"></p>
+    <p class="note" id="note" role="status" hidden><span></span> <button id="retry">Erneut versuchen</button></p>
+  </section>
+  <div class="map" id="map" tabindex="0" role="application" aria-roledescription="Karte" aria-label="Radarkarte. Pfeiltasten verschieben, Plus und Minus zoomen.">
+    <canvas id="base"></canvas><canvas id="rain"></canvas><canvas id="top"></canvas>
+    <div class="time" id="time" hidden><b id="t"></b><span id="rel"></span></div>
+    <button class="home" id="home" aria-label="Zurück zu meinem Ort" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.500l7.500 3L13.500 21 21 3Z"/></svg></button>
+    <div class="credit">DWD · © OpenStreetMap</div>
+  </div>
+  <div class="ctl">
+    <button class="play up" id="play" aria-label="Abspielen" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pl" d="M8 5.500v13a1 1 0 0 0 1.500.86l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500Z"/><path class="pa" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+    <div class="slide"><div class="groove"><canvas id="groove" aria-hidden="true"></canvas></div>
+      <input type="range" id="scrub" min="0" max="36" value="12" step="1" aria-label="Zeitpunkt der Radarkarte" disabled>
+      <div class="marks" aria-hidden="true"><span id="m0"></span><span class="now" id="mn"></span><span id="m1"></span></div></div>
+  </div>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><h2 id="sheetTitle" tabindex="-1">Ort</h2><button class="up done" id="done">Fertig</button></div>
+  <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+    <input id="q" type="search" placeholder="Stadt oder Dorf suchen" aria-label="Ort suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+  <button class="up gps" id="gps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.500l7.500 3L13.500 21 21 3Z"/></svg>Mein Standort</button>
+  <p class="msg" id="msg" role="status"></p>
+  <div class="listhead" id="listhead" hidden><h3>Zuletzt</h3><button id="clear">Leeren</button></div>
+  <ul class="list" id="list"></ul>
+  <p class="legal">Dein Standort wird auf etwa 1 km gerundet, bevor er für Radar, Wetter und Ortsnamen abgefragt wird. Deine Orte bleiben auf diesem Gerät.<br><br>
+  Radar und Wetter: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, Daten bearbeitet. Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Ortsnamen: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>, <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>. Karte: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende (ODbL)</a>, Natural Earth.</p>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

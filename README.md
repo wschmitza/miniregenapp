@@ -1,2 +1,34 @@
-# miniregenapp
-Minimale Regenvorhersage
+# Miniregen
+
+Eine Regenvorhersage mit nur einem Bildschirm: Ort und Wetter, die Ansage „Regen ab …“, darunter das Radar.
+Ableger der Regenzeit-App, gestaltet im Neumorphismus mit eigener, „gravierter“ Karte.
+
+- **Ort ändern:** auf den Ortsnamen tippen (Suche, eigener Standort, zuletzt gewählte Orte).
+- **Karte:** ziehen, zoomen, Doppeltipp; der Regler zeigt eine Stunde zurück bis etwa zwei Stunden voraus. Blau in der Schiene heißt: Regen am eigenen Ort.
+- **Hell/Dunkel:** folgt dem System.
+
+## Starten
+
+Statische Seite ohne Build-Schritt: `python3 -m http.server`, dann `http://localhost:8000`.
+Bei Änderungen an der App `CACHE` in `sw.js` hochzählen.
+
+## Dateien
+
+| Datei | Zweck |
+|---|---|
+| `app.js` | Laden, Ansage, Zeitregler, Ortswahl |
+| `radar.js` | Radarraster lesen, Regenbeginn/-ende bestimmen, Radarbild (aus Regenzeit, angepasst) |
+| `karte.js`, `karte.json` | Karte auf Canvas und ihre Daten |
+| `wetter-symbol.js` | Wettersymbole (aus Regenzeit) |
+| `tools/karte/` | Skripte, mit denen `karte.json` entstanden ist (Rohdaten nicht enthalten) |
+| `mockup/` | erster Entwurf |
+
+## Datenschutz
+
+Die Position wird auf 0,01° (etwa 1 km) gerundet, bevor sie an Bright Sky und BigDataCloud geht. Suchbegriffe gehen an Open-Meteo. Orte werden nur im Browser gespeichert.
+
+## Quellen
+
+- Radar und Wetter: [Deutscher Wetterdienst](https://www.dwd.de/) über [Bright Sky](https://brightsky.dev/), Daten bearbeitet
+- Ortssuche: [Open-Meteo](https://open-meteo.com/), Ortsname zum Standort: [BigDataCloud](https://www.bigdatacloud.com/)
+- `karte.json`: Flüsse teils abgeleitet aus [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, ODbL 1.0, über `@geo-maps/earth-waterbodies-100m`); diese Flussdaten stehen ebenfalls unter der ODbL. Orte: [GeoNames](https://www.geonames.org/) (CC BY 4.0, über `all-the-cities`). Küsten, Grenzen, Seen und übrige Flüsse: Natural Earth (gemeinfrei)
