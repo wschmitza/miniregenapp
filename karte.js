@@ -240,7 +240,7 @@ export function createMap(el, { onMoveEnd }) {
   homeBtn.addEventListener('click', () => { goHome(); el.focus({ preventScroll: true }); });
 
   const recolor = () => { for (const k of ['bg', 'ink', 'lo', 'hi', 'well', 'water']) colors[k] = css('--' + k); draw(); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+  document.addEventListener('themechange', recolor);
   new ResizeObserver(() => { W = el.clientWidth; H = el.clientHeight; moved(); }).observe(el);
   recolor();
 

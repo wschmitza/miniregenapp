@@ -210,7 +210,13 @@ function play() {
 $('play').onclick = () => (timer ? stop() : play());
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawGroove);
+document.addEventListener('themechange', drawGroove);
+
+// --- Darstellung: automatisch, hell, dunkel ------------------------------------------------------
+for (const r of document.getElementsByName('theme')) {
+  r.checked = r.value === store.get('theme', 'auto');
+  r.onchange = () => { window.themeChoice = r.value; store.set('theme', r.value); window.applyTheme(); };
+}
 
 // --- Ort ---------------------------------------------------------------------------------------
 const spot = (l) => ({ lat: l.exact?.lat ?? l.lat, lon: l.exact?.lon ?? l.lon, name: l.name });

@@ -5,8 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Miniregen</title>
 <meta name="description" content="Wann regnet es bei mir? Ein Bildschirm, eine Uhrzeit, eine Radarkarte.">
-<meta name="theme-color" content="#e4e8ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#262a32" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e4e8ee">
+<script>
+// Hell/Dunkel vor dem ersten Zeichnen setzen, damit nichts aufblitzt. Ohne Wahl gilt das System.
+{
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  window.applyTheme = () => {
+    let t = 'auto';
+    try { t = JSON.parse(localStorage.getItem('miniregen.theme')) || t; } catch { /* privater Modus */ }
+    if (window.themeChoice) t = window.themeChoice;
+    const next = t === 'auto' ? (dark.matches ? 'dark' : 'light') : t;
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name=theme-color]').content = next === 'dark' ? '#262a32' : '#e4e8ee';
+    document.dispatchEvent(new Event('themechange'));
+  };
+  dark.addEventListener('change', applyTheme);
+  applyTheme();
+}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Miniregen">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,6 +60,9 @@
   <p class="msg" id="msg" role="status"></p>
   <div class="listhead" id="listhead" hidden><h3>Zuletzt</h3><button id="clear">Leeren</button></div>
   <ul class="list" id="list"></ul>
+  <fieldset class="look"><legend>Darstellung</legend>
+    <div class="seg"><label><input type="radio" name="theme" value="auto"><span>Automatisch</span></label><label><input type="radio" name="theme" value="light"><span>Hell</span></label><label><input type="radio" name="theme" value="dark"><span>Dunkel</span></label></div>
+  </fieldset>
   <p class="legal">Dein Standort wird auf etwa 1 km gerundet, bevor er für Radar, Wetter und Ortsnamen abgefragt wird. Deine Orte bleiben auf diesem Gerät.<br><br>
   Radar und Wetter: <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, Daten bearbeitet. Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Ortsnamen: <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>, <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>. Karte: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende (ODbL)</a>, Natural Earth.</p>
 </dialog>
