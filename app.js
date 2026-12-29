@@ -209,6 +209,17 @@ function play() {
 }
 // Stoppen führt zurück zu Jetzt; wer eine bestimmte Zeit sehen will, zieht den Regler.
 $('play').onclick = () => { if (!timer) return play(); stop(); follow = true; show(nowIdx); };
+// Haptischer Tick. Das iPhone kennt navigator.vibrate nicht, tickt aber, wenn ein echter Fingertipp einen Schalter umlegt
+// (nicht bei einem Klick per Skript). Darum liegt über dem Knopf ein unsichtbares Label, das zu einem versteckten Schalter
+// gehört; der Tipp selbst läuft normal zum Knopf weiter. Gleiche Lösung wie in Regenzeit.
+{
+  const label = document.createElement('label'), box = document.createElement('input');
+  label.className = 'haptic'; label.setAttribute('aria-hidden', 'true');
+  box.type = 'checkbox'; box.setAttribute('switch', ''); box.tabIndex = -1;
+  box.addEventListener('click', (e) => e.stopPropagation());   // sonst löste der Schalter den Knopf ein zweites Mal aus
+  label.append(box); $('play').append(label);
+  if (navigator.vibrate) $('play').addEventListener('click', () => navigator.vibrate(10));
+}
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
