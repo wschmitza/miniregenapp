@@ -1,6 +1,6 @@
 /* Neumorphismus: EINE Fläche, Tiefe nur aus zwei Schatten (Licht von oben links).
    Erhaben = bedienbar, eingelassen = Inhalt. Blau steht für Regen,
-   das dunklere --link nur für den antippbaren Ortsnamen. Flächen und Schatten wie in der Zeitgeld-App. */
+   das dunklere --link nur für den Ortsnamen und den Punkt im Zeitregler. Flächen und Schatten wie in der Zeitgeld-App. */
 :root {
   color-scheme: light;
   --bg: #dfe5e0;
@@ -119,9 +119,9 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 input[type=range] { position: relative; display: block; width: calc(100% + 28px); margin: 0 -14px; height: 52px; background: none; appearance: none; -webkit-appearance: none; border-radius: 22px; }
 input::-webkit-slider-runnable-track { height: 52px; background: none; }
 input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 12px; border-radius: 50%; background: var(--bg); border: 0;
-  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 .5px var(--edge), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--ink-2); }
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 .5px var(--edge), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--link); }
 input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 0;
-  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--ink-2); }
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 9px var(--bg), inset 0 0 0 20px var(--link); }
 .marks { position: absolute; left: 0; right: 0; top: 41px; height: 1.3em; pointer-events: none; line-height: 1.3; font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .marks span { position: absolute; transform: translateX(-50%); }
 .marks span:first-child { left: 0; transform: none; } .marks span:last-child { right: 0; transform: none; }
