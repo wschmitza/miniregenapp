@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Regen Mockup</title>
+<meta name="claude:search" content="Mockup einer minimalistischen Regenvorhersage-App mit nur einem Bildschirm: oben Ort, Wetter und Regenansage mit großer Uhrzeit, darunter die Radarkarte mit Zeitregler. Weiche, neumorphe Oberfläche in Hell und Dunkel, Beispieldaten für Hannover. Drei Wetterlagen zum Umschalten.">
+<style>
+/* Neumorphismus: EINE Fläche, Tiefe nur aus zwei Schatten (Licht von oben links).
+   Erhaben = bedienbar, eingelassen = Inhalt. Blau ausschließlich für Regen. */
+:root {
+  color-scheme: light;
+  --bg: #e4e8ee;
+  --ink: #252b35;
+  --ink-2: #525b69;
+  --lo: rgba(151, 164, 184, .62);
+  --hi: rgba(255, 255, 255, .95);
+  --edge: rgba(255, 255, 255, .5);
+  --well: #dce1e9;
+  --water: #c3cedc;
+  --rain: #1a78e0;
+}
+:root[data-scheme=dark] {
+  color-scheme: dark;
+  --bg: #262a32;
+  --ink: #e6eaf1;
+  --ink-2: #a7b0bf;
+  --lo: rgba(10, 12, 16, .68);
+  --hi: rgba(74, 82, 97, .5);
+  --edge: rgba(255, 255, 255, .05);
+  --well: #20242b;
+  --water: #394453;
+  --rain: #4aa3ff;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+  font: 1.0625rem/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rain); outline-offset: 3px; }
+.up { box-shadow: 6px 6px 14px var(--lo), -6px -6px 14px var(--hi), inset 0 0 0 .5px var(--edge); }
+.up:active, .up[aria-pressed=true] { box-shadow: inset 4px 4px 8px var(--lo), inset -4px -4px 8px var(--hi); }
+
+/* --- App-Bildschirm --- */
+.app {
+  position: relative; display: flex; flex-direction: column; container-type: size;
+  height: 100vh; height: 100svh; min-height: 540px;
+  padding: calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 12px);
+  background: var(--bg); user-select: none; -webkit-user-select: none;
+}
+.status { display: none; }
+.loc { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 24px; font-weight: 600; }
+.loc span { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.loc svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.say { padding: 1.6cqh 24px 2.6cqh; }
+.say p { margin: 0; }
+.kicker { font-size: 1.3rem; font-weight: 600; line-height: 1.2; }
+.big {
+  margin: .03em 0 0 -.04em; font-size: min(5.6rem, 25cqw, 12.5cqh); font-weight: 700; line-height: 1;
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+}
+.say .sub { margin-top: 5px; min-height: 1.35em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* Karte: in die Fläche eingelassen */
+.map {
+  position: relative; flex: 1; min-height: 180px; margin: 0 16px; border-radius: 34px; overflow: hidden;
+  background: var(--well); touch-action: none; cursor: grab; isolation: isolate;
+}
+.map:active { cursor: grabbing; }
+.map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#rain { filter: drop-shadow(1px 2px 2px rgba(20, 45, 90, .28)); }
+.map::after {  /* Innenschatten über dem Kartenbild */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 7px 7px 14px var(--lo), inset -6px -6px 12px var(--hi);
+}
+.time {
+  position: absolute; z-index: 2; left: 16px; top: 16px; display: flex; align-items: baseline; gap: 7px;
+  padding: 9px 15px; border-radius: 99px; background: var(--bg); font-variant-numeric: tabular-nums; pointer-events: none;
+  box-shadow: 3px 3px 9px var(--lo), inset 0 0 0 .5px var(--edge);
+}
+.time b { font-weight: 600; }
+.time span { font-size: .8125rem; color: var(--ink-2); font-weight: 500; }
+.home {
+  position: absolute; z-index: 2; right: 14px; top: 12px; width: 46px; height: 46px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; box-shadow: 3px 3px 9px var(--lo), inset 0 0 0 .5px var(--edge);
+}
+.home[hidden] { display: none; }
+.credit { position: absolute; z-index: 2; right: 18px; bottom: 12px; font-size: .6875rem; color: var(--ink-2);
+  text-shadow: 0 0 3px var(--well), 0 0 3px var(--well), 0 0 5px var(--well); pointer-events: none; }
+
+/* Zeitregler */
+.ctl { display: flex; align-items: flex-start; gap: 20px; padding: 20px 24px 0 16px; }
+.play { flex: none; width: 56px; height: 56px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+.play svg, .home svg { width: 24px; height: 24px; }
+.play .pa, .on .pl { display: none; } .on .pa { display: block; }
+.slide { position: relative; flex: 1; min-width: 0; padding-top: 6px; }
+.groove {
+  position: absolute; left: 0; right: 0; top: 20px; height: 16px; border-radius: 8px; overflow: hidden; background: var(--well);
+}
+.groove canvas { width: 100%; height: 100%; display: block; }
+.groove::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 2px 2px 5px var(--lo), inset -2px -2px 4px var(--hi); }
+input[type=range] { position: relative; display: block; width: calc(100% + 32px); margin: 0 -16px; height: 44px; background: none; appearance: none; -webkit-appearance: none; border-radius: 22px; }
+input::-webkit-slider-runnable-track { height: 44px; background: none; }
+input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: 6px; border-radius: 50%; background: var(--bg); border: 0;
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 .5px var(--edge), inset 0 0 0 11px var(--bg), inset 0 0 0 20px var(--ink-2); }
+input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--bg); border: 0;
+  box-shadow: 3px 3px 8px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 11px var(--bg), inset 0 0 0 20px var(--ink-2); }
+.marks { position: relative; height: 1.3em; font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.marks span { position: absolute; transform: translateX(-50%); }
+.marks span:first-child { left: 0; transform: none; } .marks span:last-child { right: 0; transform: none; }
+.marks .now { left: 33.333%; color: var(--ink); font-weight: 600; }
+
+/* --- Bedienfeld des Mockups (gehört nicht zur App) --- */
+.panel { padding: 28px 24px calc(env(safe-area-inset-bottom) + 32px); }
+.panel h1 { margin: 0 0 6px; font-size: 1.375rem; line-height: 1.2; }
+.panel p { margin: 0 0 22px; color: var(--ink-2); font-size: .9375rem; line-height: 1.45; max-width: 42ch; }
+.opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 24px; }
+.opts button { min-height: 48px; padding: 0 20px; border-radius: 24px; font-size: .9375rem; font-weight: 600; }
+.opts button[aria-pressed=true]::before { content: '✓  '; }
+
+@media (min-width: 760px) {
+  body { display: flex; align-items: center; justify-content: center; gap: 88px; padding: 32px; }
+  .app { flex: none; width: 393px; height: 852px; padding: 0 0 26px; border-radius: 56px;
+    box-shadow: 22px 22px 48px var(--lo), -22px -22px 48px var(--hi), inset 0 0 0 1px var(--edge); }
+  .status { display: flex; justify-content: space-between; align-items: center; height: 62px; padding: 8px 32px 0 44px; font-weight: 600; flex: none; }
+  .status svg { height: 13px; fill: currentColor; }
+  .panel { width: 330px; padding: 0; }
+}
+@media (prefers-contrast: more) {
+  :root { --ink-2: var(--ink); }
+  .up, .map, .time, .home, .groove { outline: 1px solid var(--ink); }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="status" aria-hidden="true"><span>16:22</span>
+    <svg viewBox="0 0 70 13"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.500" width="3" height="7.500" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><rect x="42" y=".5" width="23" height="12" rx="3.600" fill="none" stroke="currentColor" opacity=".5"/><rect x="44" y="2.500" width="16" height="8" rx="2"/><rect x="66.500" y="4.500" width="1.600" height="4" rx=".8" opacity=".5"/></svg></div>
+  <div class="loc">Hannover <span><svg id="wx" viewBox="0 0 24 24" role="img"></svg><i id="temp" style="font-style:normal"></i></span></div>
+  <div class="say" aria-live="polite"><p class="kicker" id="kicker"></p><p class="big" id="big"></p><p class="sub" id="sub"></p></div>
+  <div class="map" id="map">
+    <canvas id="base" role="img" aria-label="Radarkarte der Region Hannover"></canvas>
+    <canvas id="rain" aria-hidden="true"></canvas>
+    <canvas id="top" aria-hidden="true"></canvas>
+    <div class="time"><b id="t"></b><span id="rel"></span></div>
+    <button class="home" id="home" aria-label="Zu meinem Ort" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.500l7.500 3L13.500 21 21 3Z"/></svg></button>
+    <div class="credit">© OpenStreetMap · Beispielradar</div>
+  </div>
+  <div class="ctl">
+    <button class="play up" id="play" aria-label="Abspielen"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pl" d="M8 5.500v13a1 1 0 0 0 1.500.86l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500Z"/><path class="pa" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+    <div class="slide"><div class="groove"><canvas id="groove" aria-hidden="true"></canvas></div>
+      <input type="range" id="scrub" min="-12" max="24" value="0" step="1" aria-label="Zeitpunkt der Radarkarte">
+      <div class="marks" aria-hidden="true"><span id="m0"></span><span class="now">Jetzt</span><span id="m1"></span></div></div>
+  </div>
+</main>
+<aside class="panel">
+  <h1>Mockup ausprobieren</h1>
+  <p>Diese Schalter gehören nicht zur App. Wetter und Radar sind Beispieldaten, die Karte lässt sich ziehen.</p>
+  <div class="opts" id="scn" role="group" aria-label="Wetterlage"></div>
+  <div class="opts" id="sch" role="group" aria-label="Darstellung"></div>
+</aside>
+<script>
+{
+const $ = (i) => document.getElementById(i), root = document.documentElement;
+const RIVERS = {"weser":[[8.916,53.013],[8.938,53.006],[8.967,53.004],[8.991,52.989],[8.999,52.988],[9.029,52.99],[9.054,52.986],[9.073,52.989],[9.113,52.973],[9.136,52.963],[9.157,52.959],[9.187,52.937],[9.175,52.922],[9.165,52.912],[9.165,52.898],[9.18,52.883],[9.187,52.857],[9.201,52.842],[9.183,52.83],[9.18,52.815],[9.18,52.804],[9.18,52.788],[9.185,52.777],[9.186,52.775],[9.183,52.751],[9.186,52.749],[9.187,52.735],[9.203,52.722],[9.208,52.709],[9.203,52.695],[9.19,52.684],[9.181,52.672],[9.184,52.657],[9.183,52.643],[9.181,52.631],[9.162,52.616],[9.144,52.615],[9.14,52.603],[9.114,52.576],[9.115,52.551],[9.099,52.538],[9.098,52.538],[9.098,52.526],[9.091,52.511],[9.091,52.498],[9.073,52.494],[9.054,52.482],[9.047,52.471],[9.01,52.43],[9.006,52.417],[9.008,52.403],[9.003,52.381],[8.979,52.375],[8.964,52.361],[8.961,52.323],[8.962,52.308],[8.921,52.282],[8.923,52.269],[8.922,52.267],[8.919,52.255],[8.895,52.24],[8.88,52.24],[8.856,52.242],[8.833,52.229],[8.839,52.222],[8.852,52.202],[8.857,52.19],[8.874,52.186],[8.901,52.173],[8.919,52.187],[8.922,52.187],[8.963,52.187],[8.97,52.184],[8.985,52.187],[9.028,52.188],[9.046,52.189],[9.076,52.189],[9.096,52.187],[9.115,52.175],[9.137,52.175],[9.146,52.184],[9.158,52.177],[9.205,52.161],[9.25,52.161],[9.276,52.159],[9.269,52.148],[9.291,52.135],[9.314,52.121],[9.317,52.108],[9.358,52.093],[9.395,52.078],[9.402,52.053],[9.424,52.04],[9.425,52.026],[9.49,51.997],[9.493,51.997],[9.514,51.985],[9.511,51.97],[9.512,51.945],[9.488,51.918],[9.467,51.918],[9.447,51.904],[9.45,51.89],[9.448,51.889],[9.443,51.849],[9.443,51.838],[9.428,51.824],[9.406,51.809],[9.423,51.794],[9.406,51.77],[9.381,51.74],[9.401,51.714],[9.403,51.701],[9.402,51.699],[9.384,51.685],[9.38,51.672],[9.379,51.646],[9.4,51.646],[9.405,51.645],[9.448,51.646],[9.491,51.646],[9.513,51.631],[9.555,51.605],[9.578,51.591],[9.599,51.578],[9.596,51.561],[9.621,51.549],[9.622,51.537],[9.601,51.522],[9.602,51.495],[9.625,51.481],[9.642,51.454],[9.642,51.428],[9.645,51.413]],"aller":[[9.185,52.962],[9.207,52.936],[9.224,52.923],[9.248,52.909],[9.271,52.896],[9.291,52.87],[9.296,52.858],[9.315,52.843],[9.34,52.831],[9.338,52.816],[9.34,52.802],[9.379,52.791],[9.403,52.777],[9.403,52.777],[9.424,52.776],[9.445,52.777],[9.447,52.776],[9.471,52.777],[9.513,52.777],[9.535,52.776],[9.555,52.777],[9.579,52.763],[9.582,52.752],[9.599,52.736],[9.621,52.724],[9.625,52.709],[9.647,52.698],[9.665,52.684],[9.687,52.684],[9.71,52.671],[9.713,52.669],[9.735,52.671],[9.776,52.67],[9.796,52.669],[9.819,52.669],[9.865,52.683],[9.885,52.669],[9.907,52.67],[9.929,52.67],[9.952,52.656],[9.995,52.643],[10.017,52.642],[10.042,52.63],[10.064,52.618],[10.085,52.616],[10.109,52.616],[10.127,52.616],[10.152,52.589],[10.152,52.589],[10.194,52.577],[10.241,52.565],[10.262,52.564],[10.303,52.55]],"oker":[[10.303,52.55],[10.325,52.536],[10.35,52.525],[10.35,52.511],[10.35,52.497],[10.35,52.484],[10.346,52.457],[10.368,52.443],[10.372,52.43],[10.392,52.416],[10.394,52.415],[10.413,52.389],[10.415,52.361],[10.404,52.35],[10.416,52.323],[10.393,52.309],[10.394,52.283],[10.395,52.269],[10.412,52.243],[10.414,52.242],[10.413,52.228],[10.417,52.216],[10.416,52.215],[10.418,52.189],[10.415,52.187],[10.398,52.16]],"leine":[[9.622,52.696],[9.603,52.682],[9.601,52.656],[9.581,52.642],[9.582,52.629],[9.581,52.604],[9.581,52.589],[9.558,52.576],[9.537,52.562],[9.515,52.565],[9.493,52.562],[9.493,52.55],[9.468,52.536],[9.469,52.522],[9.468,52.495],[9.472,52.471],[9.471,52.456],[9.489,52.442],[9.491,52.43],[9.494,52.429],[9.516,52.418],[9.534,52.403],[9.554,52.401],[9.579,52.402],[9.603,52.39],[9.645,52.39],[9.67,52.388],[9.689,52.38],[9.71,52.377],[9.713,52.375],[9.734,52.362],[9.748,52.351],[9.749,52.334],[9.75,52.325],[9.775,52.309],[9.801,52.281],[9.833,52.264],[9.819,52.255],[9.82,52.227],[9.8,52.202],[9.798,52.188],[9.779,52.187],[9.776,52.174],[9.756,52.16],[9.757,52.16],[9.756,52.134],[9.757,52.119],[9.777,52.093],[9.758,52.083],[9.757,52.067],[9.757,52.054],[9.776,52.039],[9.797,52.026],[9.8,52.013],[9.801,51.999],[9.82,51.986],[9.845,51.958],[9.886,51.945],[9.885,51.93],[9.91,51.917],[9.926,51.892],[9.933,51.877],[9.952,51.85],[9.953,51.836],[9.931,51.821],[9.944,51.8],[9.928,51.783],[9.952,51.768],[9.951,51.741],[9.965,51.727],[9.952,51.714],[9.954,51.673],[9.953,51.659],[9.93,51.632],[9.91,51.618],[9.91,51.604],[9.91,51.577],[9.911,51.537],[9.929,51.51],[9.931,51.509],[9.93,51.483]],"kanal":[[8.984,52.296],[9.007,52.294],[9.031,52.309],[9.051,52.322],[9.072,52.325],[9.095,52.348],[9.118,52.362],[9.142,52.364],[9.164,52.375],[9.186,52.377],[9.208,52.377],[9.23,52.377],[9.27,52.388],[9.296,52.388],[9.318,52.388],[9.34,52.391],[9.382,52.39],[9.406,52.391],[9.428,52.391],[9.469,52.402],[9.472,52.403],[9.511,52.403],[9.534,52.403],[9.554,52.401],[9.579,52.402],[9.603,52.39],[9.645,52.39],[9.67,52.388],[9.689,52.38],[9.71,52.377],[9.713,52.375],[9.734,52.362],[9.748,52.351],[9.749,52.334],[9.864,52.32],[9.903,52.32],[9.955,52.308],[9.997,52.309],[10.039,52.309],[10.086,52.309],[10.126,52.31],[10.151,52.321],[10.152,52.322],[10.175,52.321],[10.218,52.309],[10.241,52.308],[10.283,52.309],[10.327,52.309],[10.35,52.308],[10.393,52.309],[10.437,52.309],[10.458,52.323],[10.461,52.323],[10.48,52.321],[10.503,52.335],[10.523,52.348],[10.547,52.362],[10.567,52.375],[10.589,52.388],[10.592,52.404],[10.615,52.404],[10.636,52.418],[10.675,52.428],[10.697,52.428],[10.724,52.428],[10.744,52.443],[10.767,52.447],[10.79,52.431],[10.81,52.429],[10.855,52.442],[10.856,52.456],[10.874,52.459],[10.897,52.47],[10.917,52.481],[10.922,52.484],[10.944,52.485],[10.966,52.485],[10.987,52.484],[11.006,52.482],[11.028,52.47],[11.068,52.454],[11.073,52.457],[11.116,52.443],[11.181,52.428],[11.204,52.428],[11.206,52.428],[11.225,52.428],[11.248,52.417],[11.255,52.417],[11.268,52.415]]};
+const LAKE = [[9.27,52.455],[9.288,52.476],[9.32,52.49],[9.36,52.492],[9.392,52.48],[9.388,52.462],[9.355,52.445],[9.31,52.437],[9.28,52.442]]; // Steinhuder Meer, vereinfacht
+const TOWNS = [['Hannover',9.7332,52.3745,1],['Braunschweig',10.5236,52.2647,1],['Hildesheim',9.9513,52.1521],['Celle',10.0805,52.6226],['Hameln',9.3562,52.1040],['Nienburg',9.2070,52.6407],['Wolfsburg',10.7865,52.4227],['Minden',8.9170,52.2890],['Bielefeld',8.5325,52.0302,1],['Göttingen',9.9158,51.5413,1],['Bremen',8.8017,53.0793,1],['Uelzen',10.5580,52.9650],['Soltau',9.8430,52.9860],['Verden',9.2349,52.9211],['Goslar',10.4290,51.9060],['Einbeck',9.8690,51.8180],['Walsrode',9.5880,52.8620],['Paderborn',8.7544,51.7189,1],['Lüneburg',10.4140,53.2460]];
+const HOME = [9.7332, 52.3745], NOW = 16 * 60 + 22, S = 196, KM = S / 67.96;   // px je Grad Länge · px je km
+const merc = (l) => Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * 180 / Math.PI;
+const M0 = merc(HOME[1]);
+const clock = (m) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
+const dur = (m) => m < 60 ? `${m} Min` : `${Math.floor(m / 60)} Std${m % 60 ? ` ${m % 60} Min` : ''}`;
+
+// --- Beispielradar: Schauerband zieht mit dem Wind (WSW → ONO) ----------------
+const CLOUD = 'M7.2 19.5h10.3a4.1 4.1 0 0 0 .5-8.2 5.6 5.6 0 0 0-10.8-1A4.7 4.7 0 0 0 7.2 19.5Z', HIGH = 'M7.2 15h10.3a3.900 3.900 0 0 0 .5-7.800 5.400 5.400 0 0 0-10.400-1A4.400 4.400 0 0 0 7.200 15Z';
+const SCN = {
+  kommt:   { name: 'Regen kommt',  temp: 7, seed: 3,  mid: -40, half: 19, cut: 0 },
+  regnet:  { name: 'Es regnet',    temp: 6, seed: 11, mid: -8,  half: 32, cut: 0 },
+  trocken: { name: 'Kein Regen',   temp: 9, seed: 7,  mid: -62, half: 30, cut: 1 },
+};
+let scn = SCN.kommt, frame = 0, cache = new Map(), pan = [0, 0], timer = 0;
+const rnd = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const noise = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v);
+  const a = rnd(i, j, s), b = rnd(i + 1, j, s), c = rnd(i, j + 1, s), d = rnd(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const VX = 42 / 60, VY = -14 / 60;                                      // km je Minute (y nach Süden)
+function mmh(x, y, t, c = scn) {
+  const u = x - VX * t, v = y - VY * t;
+  const d = u * .95 + v * .31 + 9 * (noise(v / 26, 0, c.seed) - .5);     // Abstand quer zur Front
+  let e = 1 - ((d - c.mid) / c.half) ** 2;
+  if (c.cut) e -= Math.max(0, (v + 24) / 14);                            // zieht nördlich vorbei
+  if (e <= -.6) return 0;
+  const n = noise(u / 17, v / 17, c.seed) * .5 + noise(u / 7, v / 7, c.seed + 1) * .32 + noise(u / 3, v / 3, c.seed + 2) * .18;
+  const r = e * .55 + n - .62;
+  return r <= 0 ? 0 : 22 * r ** 1.900;
+}
+const series = () => Array.from({ length: 181 }, (_, i) => mmh(0, 0, i - 60));
+
+// Farbskala wie in Regenzeit (mm/h → RGBA)
+const STOPS = [[.1,[70,190,250,120]],[1,[25,140,240,185]],[2.5,[15,90,220,225]],[10,[70,35,185,238]],[25,[140,20,145,245]]];
+function col(r) {
+  if (r < .1) return null;
+  for (let i = 0; i < STOPS.length - 1; i++) { const [a, p] = STOPS[i], [b, q] = STOPS[i + 1]; if (r < b) { const k = Math.log(r / a) / Math.log(b / a); return p.map((v, j) => v + (q[j] - v) * k); } }
+  return STOPS[STOPS.length - 1][1];
+}
+const GW = 230, GH = 260;                                                 // 1-km-Raster wie beim DWD-Radar
+function radar(f) {
+  if (cache.has(f)) return cache.get(f);
+  const c = Object.assign(document.createElement('canvas'), { width: GW, height: GH }), g = c.getContext('2d'), im = g.createImageData(GW, GH);
+  for (let j = 0, k = 0; j < GH; j++) for (let i = 0; i < GW; i++, k += 4) { const p = col(mmh(i - GW / 2 + .5, j - GH / 2 + .5, f * 5)); if (p) im.data.set(p, k); }
+  g.putImageData(im, 0, 0); cache.set(f, c); return c;
+}
+
+// --- Karte ---------------------------------------------------------------------
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+function ctx(id) { const c = $(id), r = Math.min(3, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+const origin = (w, h) => [w / 2 + pan[0], h * .54 + pan[1]];
+const pos = (lon, lat, o) => [o[0] + (lon - HOME[0]) * S, o[1] - (merc(lat) - M0) * S];
+function smooth(g, pts, close) { g.beginPath(); const n = pts.length; if (close) pts = [...pts, pts[0], pts[1]]; const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const s = close ? mid(pts[0], pts[1]) : pts[0]; g.moveTo(...s); for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(...pts[i], ...mid(pts[i], pts[i + 1])); if (!close) g.lineTo(...pts[n - 1]); }
+function drawBase() {
+  const [g, w, h] = ctx('base'), o = origin(w, h); g.lineCap = g.lineJoin = 'round';
+  const wide = { weser: 4.500, leine: 3.200, aller: 3.200, oker: 2.200, kanal: 1.800 };
+  // Gewässer als Rillen: Schatten oben links, Lichtkante unten rechts, dann Grund
+  for (const [d, c] of [[-1, css('--lo')], [1, css('--hi')], [0, css('--water')]]) {
+    g.strokeStyle = g.fillStyle = c;
+    for (const k in RIVERS) { smooth(g, RIVERS[k].map((p) => { const q = pos(...p, o); return [q[0] + d, q[1] + d]; })); g.lineWidth = wide[k]; g.stroke(); }
+    smooth(g, LAKE.map((p) => { const q = pos(...p, o); return [q[0] + d * 1.500, q[1] + d * 1.500]; }), 1); g.fill();
+  }
+}
+function drawRain() { const [g, w, h] = ctx('rain'), o = origin(w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(radar(frame), o[0] - GW / 2 * KM, o[1] - GH / 2 * KM, GW * KM, GH * KM); }
+function drawTop() {
+  const [g, w, h] = ctx('top'), o = origin(w, h), font = getComputedStyle(document.body).fontFamily; g.lineJoin = 'round';
+  for (const [n, lon, lat, big] of TOWNS) {
+    const [x, y] = pos(lon, lat, o), me = n === 'Hannover', left = x > w - 92;
+    if (x < 6 || x > w - 6 || y < 8 || y > h - 8 || (!me && ((x < 215 && y < 72) || (y > h - 40 && x > w - 220)))) continue;
+    g.font = `${me ? 700 : big ? 600 : 500} ${me ? 15 : big ? 13 : 12}px ${font}`;
+    g.textAlign = left ? 'right' : 'left'; g.textBaseline = 'middle'; g.lineWidth = 3.500; g.strokeStyle = css('--well'); g.fillStyle = css('--ink');
+    const tx = x + (left ? -1 : 1) * (me ? 19 : 7);
+    g.strokeText(n, tx, y); g.fillText(n, tx, y);
+    if (!me) { g.beginPath(); g.arc(x, y, 2.600, 0, 7); g.lineWidth = 2; g.stroke(); g.fill(); }
+    else {  // Standort: erhabener Knopf
+      g.save(); g.shadowColor = 'rgba(15,25,45,.5)'; g.shadowBlur = 8; g.shadowOffsetX = g.shadowOffsetY = 2; g.fillStyle = css('--bg'); g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); g.restore();
+      g.fillStyle = css('--ink'); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+    }
+  }
+}
+function drawGroove() {  // Regen am Standort in der Schiene des Reglers
+  const [g, w, h] = ctx('groove'), s = series();
+  const fill = g.createLinearGradient(0, 0, w, 0), c = css('--rain');
+  s.forEach((r, i) => fill.addColorStop(i / 180, c + (r < .1 ? '00' : r < 2.5 ? '80' : r < 10 ? 'cc' : 'ff')));
+  g.fillStyle = fill; g.fillRect(0, 0, w, h);
+  g.globalAlpha = .55; g.fillStyle = css('--ink'); g.fillRect(w / 3 - 1, 0, 2, h);
+}
+function show(f) {
+  frame = f; $('scrub').value = f; drawRain();
+  const m = f * 5, rel = !m ? 'Jetzt' : m < 0 ? `vor ${dur(-m)}` : `in ${dur(m)}`;
+  $('t').textContent = clock(NOW + m); $('rel').textContent = rel; $('scrub').setAttribute('aria-valuetext', `${clock(NOW + m)}, ${rel}`);
+}
+function say() {  // gleiche Regeln und gleicher Wortlaut wie in Regenzeit
+  const s = series().slice(60), n = s.length, wet = (i) => s[i] >= .1;
+  const end = (i) => { for (; i < n; i++) if (!s.slice(i, i + 5).some((r) => r >= .1)) return i; return -1; };
+  const adj = (r) => r < 2.500 ? 'Leichter' : r < 10 ? 'Mäßiger' : r < 25 ? 'Starker' : 'Heftiger';
+  let k, b, u = ''; const now = wet(0);
+  if (now) { const e = end(1); k = `${adj(s[0])} Regen bis${e < 0 ? ' mindestens' : ''}`; b = e < 0 ? n - 1 : e; u = e < 0 ? 'Dauerregen – kein Ende in Sicht.' : `noch ${dur(e)}`; }
+  else { const a = s.findIndex((r) => r >= .1);
+    if (a < 0) { k = 'Kein Regen bis mindestens'; b = n - 1; }
+    else { const e = end(a), z = e < 0 ? n : e; k = `${adj(Math.max(...s.slice(a, z)))} Regen ab`; b = a; u = `in ${dur(a)} · ${e < 0 ? 'hält danach an' : `etwa ${dur(z - a)} lang`}`; } }
+  $('kicker').textContent = k; $('big').textContent = clock(NOW + b); $('sub').textContent = u; $('temp').textContent = scn.temp + '°';
+  $('wx').innerHTML = now ? `<path d="${HIGH}"/><path d="m8.500 17.500-1 2.500m5-2.500-1 2.500m5-2.500-1 2.500"/>` : `<path d="${CLOUD}"/>`;
+  $('wx').setAttribute('aria-label', now ? 'Regen' : 'bewölkt');
+}
+const all = () => { drawBase(); drawTop(); drawGroove(); show(frame); };
+function stop() { clearInterval(timer); timer = 0; $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Abspielen'); }
+$('play').onclick = () => { if (timer) return stop(); $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pause'); let hold = 0; if (frame >= 24) show(-12);
+  timer = setInterval(() => { if (frame < 24) show(frame + 1); else if (++hold > 4) { hold = 0; show(-12); } }, 260); };
+$('scrub').oninput = (e) => { stop(); show(+e.target.value); };
+
+let drag = null; const map = $('map'), zoom = () => +$('app').style.zoom || 1;
+const move = () => { drawBase(); drawRain(); drawTop(); $('home').hidden = Math.hypot(...pan) < 24; };
+map.onpointerdown = (e) => { if (e.target.closest('button')) return; drag = [e.clientX - pan[0] * zoom(), e.clientY - pan[1] * zoom()]; map.setPointerCapture(e.pointerId); };
+map.onpointermove = (e) => { if (!drag) return; const c = (v) => Math.max(-130, Math.min(130, v)); pan = [c((e.clientX - drag[0]) / zoom()), c((e.clientY - drag[1]) / zoom())]; move(); };
+map.onpointerup = map.onpointercancel = () => { drag = null; };
+$('home').onclick = () => { pan = [0, 0]; move(); };
+
+function pick(box, items, get, set) { $(box).innerHTML = items.map(([k, n]) => `<button class="up" data-k="${k}">${n}</button>`).join('');
+  const mark = () => { for (const b of $(box).children) b.setAttribute('aria-pressed', b.dataset.k === get()); };
+  $(box).onclick = (e) => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); mark(); } }; mark(); return mark; }
+pick('scn', Object.entries(SCN).map(([k, v]) => [k, v.name]), () => Object.keys(SCN).find((k) => SCN[k] === scn), (k) => { scn = SCN[k]; cache = new Map(); frame = 0; stop(); say(); all(); });
+const mq = matchMedia('(prefers-color-scheme: dark)'), theme = () => root.dataset.theme || (mq.matches ? 'dark' : 'light');
+root.dataset.scheme = theme();
+const mark = pick('sch', [['light', 'Hell'], ['dark', 'Dunkel']], () => root.dataset.scheme, (k) => { root.dataset.scheme = k; all(); });
+const sync = () => { root.dataset.scheme = theme(); mark(); all(); };
+mq.onchange = sync; const themeWatch = new MutationObserver(sync); themeWatch.observe(root, { attributeFilter: ['data-theme'] });
+const fit = () => { $('app').style.zoom = innerWidth >= 760 ? Math.min(1, (innerHeight - 64) / 852) : 1; };
+addEventListener('resize', fit); fit();
+$('m0').textContent = clock(NOW - 60); $('m1').textContent = clock(NOW + 120);
+say(); const ro = new ResizeObserver(all); ro.observe(map);
+}
+</script>
+</body>
+</html>
