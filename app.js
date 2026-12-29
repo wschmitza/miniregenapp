@@ -198,7 +198,7 @@ function drawGroove() {   // Regen am eigenen Ort in der Schiene des Reglers
 function stop() { clearInterval(timer); timer = 0; $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Abspielen'); }
 function play() {
   $('play').classList.add('on');
-  $('play').setAttribute('aria-label', 'Pause');
+  $('play').setAttribute('aria-label', 'Stoppen, zurück zu Jetzt');
   follow = false;
   if (frame >= frames.length - 1) show(0);
   let hold = 0;
@@ -207,7 +207,8 @@ function play() {
     else if (++hold > 4) { hold = 0; show(0); }
   }, 260);
 }
-$('play').onclick = () => (timer ? stop() : play());
+// Stoppen führt zurück zu Jetzt; wer eine bestimmte Zeit sehen will, zieht den Regler.
+$('play').onclick = () => { if (!timer) return play(); stop(); follow = true; show(nowIdx); };
 $('scrub').oninput = (e) => { stop(); show(+e.target.value); follow = frame === nowIdx; };
 new ResizeObserver(drawGroove).observe($('groove'));
 document.addEventListener('themechange', drawGroove);
