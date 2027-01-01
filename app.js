@@ -23,6 +23,7 @@ const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
 let loc = store.get('loc', null);
 let radar = null, points = [], analysis = null, temp = null, icon = null, hours = [], alerts = [];
 let mapRadar = null, frames = [], frame = 0, nowIdx = 0, follow = true, timer = 0;
+let held = false;                                     // per Knopf angehalten: der nächste Druck springt auf „Jetzt“
 let ctrl = null, lastLoad = 0, failed = false;
 
 const map = createMap($('map'), { onMoveEnd: () => mapMoved() });
@@ -267,10 +268,10 @@ function drawGroove() {   // Regen am eigenen Ort in der Schiene des Reglers
   g.globalAlpha = 0.55; g.fillStyle = css.getPropertyValue('--ink');
   g.fillRect(((Date.now() - t0) / span()) * w - r, 0, 2 * r, h);
 }
-function stop() { clearInterval(timer); timer = 0; $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Abspielen'); }
+function stop() { clearInterval(timer); timer = 0; held = false; $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Abspielen'); }
 function play() {
   $('play').classList.add('on');
-  $('play').setAttribute('aria-label', 'Stoppen, zurück zu Jetzt');
+  $('play').setAttribute('aria-label', 'Anhalten');
   follow = false;
   if (frame >= frames.length - 1) show(0);
   let hold = 0;
@@ -279,8 +280,15 @@ function play() {
     else if (++hold > 4) { hold = 0; show(0); }
   }, 260);
 }
-// Stoppen führt zurück zu Jetzt; wer eine bestimmte Zeit sehen will, zieht den Regler.
-$('play').onclick = () => { if (!timer) return play(); stop(); follow = true; show(nowIdx); };
+// Erster Druck startet, zweiter hält an, dritter springt auf „Jetzt“. Regler ziehen oder App-Wechsel beginnt von vorn.
+$('play').onclick = () => {
+  if (timer) {
+    stop();
+    held = frame !== nowIdx; follow = !held;          // steht er schon auf „Jetzt“, startet der nächste Druck wieder
+    if (held) $('play').setAttribute('aria-label', 'Zurück zu Jetzt');
+  } else if (held) { stop(); follow = true; show(nowIdx); }
+  else play();
+};
 // Haptischer Tick. Das iPhone kennt navigator.vibrate nicht, tickt aber, wenn ein echter Fingertipp einen Schalter umlegt
 // (nicht bei einem Klick per Skript). Darum liegt über dem Knopf ein unsichtbares Label, das zu einem versteckten Schalter
 // gehört; der Tipp selbst läuft normal zum Knopf weiter. Gleiche Lösung wie in Regenzeit.
