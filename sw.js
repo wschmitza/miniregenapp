@@ -1,5 +1,5 @@
 // Minimaler Service Worker: App-Hülle offline verfügbar, Daten immer frisch.
-const CACHE = 'miniregen-v13';  // bei jeder Änderung erhöhen
+const CACHE = 'miniregen-v14';  // bei jeder Änderung erhöhen
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'karte.js', 'radar.js', 'wetter-symbol.js', 'karte.json', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
