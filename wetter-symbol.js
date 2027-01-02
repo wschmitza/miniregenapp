@@ -60,7 +60,7 @@ const star = (cx, cy, r) => {
 
 /** Etwas hinter einer Wolke: per Maske ausgespart, damit es auf jedem Hintergrund passt */
 const behindCloud = (inner, cloud = CLOUD) =>
-  `<mask id="wxMask"><rect width="24" height="24" fill="#fff"/><path d="${cloud}" fill="#000" stroke="#000" stroke-width="3.4"/></mask>`
+  `<mask id="wxMask"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/><path d="${cloud}" fill="#000" stroke="#000" stroke-width="3.4"/></mask>`
   + `<g mask="url(#wxMask)">${inner}</g><path d="${cloud}"/>`;
 
 const PHASE_NAMES = [
@@ -93,9 +93,9 @@ export function weatherSymbol(icon, { lat, lon, date = new Date(), showMoon = fa
       label = moonUp ? `teils bewölkt, ${phaseName(p)}` : 'teils bewölkt';
       break;
     case 'cloudy':
-      body = `<path d="${CLOUD}"/>`; label = 'bewölkt'; break;
+      body = `<path transform="translate(0 -1)" d="${CLOUD}"/>`; label = 'bewölkt'; break;
     case 'fog':
-      body = '<path d="M4 9h16M6 13h12M4 17h16"/>'; label = 'Nebel'; break;
+      body = '<path d="M4 8h16M6 12h12M4 16h16"/>'; label = 'Nebel'; break;
     case 'wind':
       body = '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>'; label = 'windig'; break;
     case 'rain':

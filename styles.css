@@ -56,9 +56,10 @@ button { font: inherit; color: inherit; border: 0; background: var(--bg); cursor
 .loc button { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; padding: 0 12px; border-radius: 22px; background: none; font-weight: 600; }
 .loc button:active { box-shadow: inset 4px 4px 8px var(--lo), inset -4px -4px 8px var(--hi); }
 #name { color: var(--link); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wx { flex: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.wx { flex: none; display: inline-flex; align-items: center; gap: 7px; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .loc .lit, .loc .dot { fill: currentColor; stroke: none; }
-.loc svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Symbol auf die Mitte der Ziffern gerückt, die etwas über der Zeilenmitte sitzen */
+.loc svg { position: relative; top: -1px; width: 35px; height: 35px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* Unwetterwarnung: nur da, wenn eine gilt. Wird es neben dem Ortsnamen eng, bleibt nur das Dreieck (.eng, app.js) */
 .kopf { display: flex; align-items: center; padding-right: 20px; }
 .kopf .loc { flex: 1; min-width: 0; }
